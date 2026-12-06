@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>공부 타이머 — 휠 피커 & 스마트 스케줄러</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            surface: '#F8FAFC',
+            card: '#FFFFFF',
+            border: '#E2E8F0',
+            primary: '#2563EB',
+            primaryHover: '#1D4ED8',
+            primarySoft: '#EFF6FF',
+            primaryBorder: '#BFDBFE',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Tabular numbers for crisp countdowns and wheel values */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide native scrollbars on rotary drum wheels */
+    .wheel-scroller {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-snap-type: y mandatory;
+      overscroll-behavior-y: contain;
+    }
+    .wheel-scroller::-webkit-scrollbar {
+      display: none;
+    }
+
+    .wheel-item {
+      height: 38px;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      user-select: none;
+      transition: color 0.14s ease, transform 0.14s ease, font-weight 0.14s ease;
+    }
+
+    .wheel-item.active {
+      color: #1D4ED8;
+      font-weight: 700;
+      transform: scale(1.04);
+    }
+
+    .wheel-item.inactive {
+      color: #94A3B8;
+      font-weight: 500;
+      transform: scale(0.95);
+    }
+
+    /* Top and bottom gradient fade masks for 3D drum depth */
+    .wheel-mask-top {
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0) 100%);
+    }
+    .wheel-mask-bottom {
+      background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-slate-900 font-sans antialiased min-h-screen selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[92vw]">
+    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 border border-slate-700">
+      <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+      <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-white font-bold text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="13" r="8" />
+              <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6M12 2v3" />
+            </svg>
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">공부 타이머</h1>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">휠을 돌려 시작 시각과 공부 시간을 설정하면 정각 알림 후 자동으로 다음 일정이 이어집니다.</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleSoundBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          <svg id="soundIconOn" class="w-4 h-4 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="soundIconOff" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+          <span id="soundStatusText">종료음 켜짐</span>
+        </button>
+
+        <button id="toggleFirebasePanelBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          <span id="fbHeaderDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span>Firebase / FCM 설정</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Firebase / FCM Settings Card -->
+    <section id="firebasePanel" class="hidden bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">백그라운드 푸시 연동 (Firebase FCM & Firestore)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">탭을 닫아도 정각 푸시를 받으려면 Firebase 웹 설정과 VAPID 키를 입력하세요.</p>
+        </div>
+        <span id="fbStatusBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+          로컬 모드 (미연동)
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div>
+          <label for="fbConfigInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Firebase Config JSON</label>
+          <textarea id="fbConfigInput" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-primary"></textarea>
+        </div>
+        <div class="flex flex-col justify-between space-y-3">
+          <div>
+            <label for="vapidKeyInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Web Push VAPID 공개 키</label>
+            <input id="vapidKeyInput" type="text" placeholder="BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFg..." class="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-primary" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="saveFbConfigBtn" type="button" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
+              설정 저장 및 초기화
+            </button>
+            <button id="downloadSwBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-primarySoft text-primary border border-primaryBorder text-xs font-semibold hover:bg-blue-100 transition">
+              firebase-messaging-sw.js 다운로드
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FCM Token Issuance & Display -->
+      <div class="bg-surface border border-border rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <span class="text-xs font-semibold text-slate-700 block">기기 FCM 푸시 토큰</span>
+          <p id="fcmTokenDisplay" class="text-[11px] font-mono text-slate-500 truncate mt-0.5">발급된 토큰 없음 (권한 허용 후 발급 가능)</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="issueFcmTokenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primaryHover transition">
+            알림 권한 및 FCM 토큰 발급
+          </button>
+          <button id="copyFcmTokenBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+            복사
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Active Countdown Card -->
+    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2">
+          <span id="timerStateBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+            일정 없음
+          </span>
+          <span id="activeTimeRangeLabel" class="text-xs font-medium text-slate-500 tabular-nums"></span>
+        </div>
+        <span id="currentClockLabel" class="text-xs font-semibold text-slate-500 tabular-nums">현재 시각 --:--:--</span>
+      </div>
+
+      <!-- Current Task & Countdown Display -->
+      <div class="text-center py-3 sm:py-4">
+        <p id="activeTaskTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate px-2">
+          아래에서 공부 일정을 추가해 주세요
+        </p>
+        <div id="countdownDisplay" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums my-3">
+          00:00:00
+        </div>
+        <div class="flex items-center justify-center gap-3 text-xs text-slate-500">
+          <span id="nextTaskPreview" class="truncate max-w-[75%]">다음 일정: 없음</span>
+          <span>•</span>
+          <span id="progressPercent" class="font-semibold text-primary tabular-nums">0%</span>
+        </div>
+      </div>
+
+      <!-- Flat Linear Progress Bar -->
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-5">
+        <div id="progressBar" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Scheduled Wait Mode & Screen Wake Lock Toggles -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
+        <div class="flex items-center justify-between bg-surface border border-border rounded-xl px-3.5 py-2.5">
+          <div class="min-w-0 pr-2">
+            <span class="text-xs font-semibold text-slate-800 block">예약 시작 대기</span>
+            <span class="text-[11px] text-slate-500 block truncate">시작 시각 정각까지 대기 후 자동 시작</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="waitStartToggle" class="sr-only peer" checked />
+            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between bg-surface border border-border rounded-xl px-3.5 py-2.5">
+          <div class="min-w-0 pr-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-800">화면 꺼짐 방지</span>
+              <span id="wakeLockStatusBadge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-border">
+                대기 중
+              </span>
+            </div>
+            <span class="text-[11px] text-slate-500 block truncate mt-0.5">타이머 진행·대기 중 화면 유지</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="wakeLockToggle" class="sr-only peer" checked />
+            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Primary & Secondary Controls -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <button id="startSyncBtn" type="button" class="col-span-2 sm:col-span-2 py-3 px-4 rounded-xl bg-primary text-white text-xs sm:text-sm font-bold hover:bg-primaryHover transition flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+          </svg>
+          <span>시작 / 서버 예약</span>
+        </button>
+
+        <button id="pauseResumeBtn" type="button" class="py-3 px-3 rounded-xl bg-surface border border-border text-slate-800 text-xs font-semibold hover:bg-slate-100 transition">
+          일시정지
+        </button>
+
+        <button id="skipNextBtn" type="button" class="py-3 px-3 rounded-xl bg-surface border border-border text-slate-800 text-xs font-semibold hover:bg-slate-100 transition">
+          다음 일정
+        </button>
+
+        <button id="testAlertBtn" type="button" class="col-span-2 sm:col-span-1 py-3 px-3 rounded-xl bg-primarySoft border border-primaryBorder text-primary text-xs font-semibold hover:bg-blue-100 transition">
+          알림·소리 테스트
+        </button>
+      </div>
+    </section>
+
+    <!-- Add Study Block Form with Rotary Drum Wheel Pickers -->
+    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">새 공부 일정 추가</h2>
+        <span class="text-xs text-slate-500">휠을 위아래로 돌리거나 클릭해 선택하세요</span>
+      </div>
+
+      <!-- Task Name Input -->
+      <div>
+        <label for="taskTitleInput" class="block text-xs font-semibold text-slate-700 mb-1.5">할 일</label>
+        <input id="taskTitleInput" type="text" placeholder="예: 수학 기출문제 1회분 풀기, 영단어 암기" class="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition" />
+      </div>
+
+      <!-- Two Rotary Wheel Picker Groups: Start Time & Duration -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- 1. Start Time Rotary Wheel Picker (00시 00분) -->
+        <div class="bg-surface border border-border rounded-2xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <span class="text-xs font-bold text-slate-800 block">공부 시작 시간</span>
+              <span id="startTimeSummary" class="text-xs font-bold text-primary tabular-nums">09시 00분</span>
+            </div>
+            <button id="setNowTimeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-700 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">
+              현재 시각
+            </button>
+          </div>
+
+          <!-- Dual Drum Container (114px height = 3 rows * 38px) -->
+          <div class="relative h-[114px] bg-white border border-border rounded-xl overflow-hidden flex items-center justify-center">
+            <!-- Center Active Selection Band -->
+            <div class="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-[38px] rounded-lg bg-primarySoft border border-primaryBorder z-0"></div>
+            <!-- Top & Bottom Gradient Masks -->
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-[36px] wheel-mask-top z-20"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[36px] wheel-mask-bottom z-20"></div>
+
+            <!-- Start Hour Drum (00 ~ 23) -->
+            <div id="startHourWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="시작 시 선택"></div>
+
+            <div class="relative z-10 text-slate-300 font-bold select-none">:</div>
+
+            <!-- Start Minute Drum (00 ~ 59) -->
+            <div id="startMinuteWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="시작 분 선택"></div>
+          </div>
+        </div>
+
+        <!-- 2. Duration Rotary Wheel Picker (m시간 n분) -->
+        <div class="bg-surface border border-border rounded-2xl p-3.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <span class="text-xs font-bold text-slate-800 block">진행 시간 (m시간 n분)</span>
+              <span id="durationSummary" class="text-xs font-bold text-primary tabular-nums">0시간 50분</span>
+            </div>
+            <span id="calculatedEndTimePreview" class="text-[11px] font-medium text-slate-500 tabular-nums">종료 09:50</span>
+          </div>
+
+          <!-- Dual Drum Container (114px height = 3 rows * 38px) -->
+          <div class="relative h-[114px] bg-white border border-border rounded-xl overflow-hidden flex items-center justify-center">
+            <!-- Center Active Selection Band -->
+            <div class="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-[38px] rounded-lg bg-primarySoft border border-primaryBorder z-0"></div>
+            <!-- Top & Bottom Gradient Masks -->
+            <div class="pointer-events-none absolute inset-x-0 top-0 h-[36px] wheel-mask-top z-20"></div>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[36px] wheel-mask-bottom z-20"></div>
+
+            <!-- Duration Hours Drum (0 ~ 12) -->
+            <div id="durHourWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="진행 시간 선택"></div>
+
+            <div class="relative z-10 text-slate-300 font-bold select-none">•</div>
+
+            <!-- Duration Minutes Drum (0 ~ 59) -->
+            <div id="durMinuteWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="진행 분 선택"></div>
+          </div>
+
+          <!-- Quick Preset Chips that smoothly spin the duration wheels -->
+          <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+            <button type="button" data-dur-h="0" data-dur-m="25" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">25분</button>
+            <button type="button" data-dur-h="0" data-dur-m="45" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">45분</button>
+            <button type="button" data-dur-h="0" data-dur-m="50" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">50분</button>
+            <button type="button" data-dur-h="1" data-dur-m="0" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">1시간</button>
+            <button type="button" data-dur-h="1" data-dur-m="30" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">1시간 30분</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="addTaskBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span style=>일정 추가</span>
+      </button>
+    </section>
+
+    <!-- Study Schedule Queue List -->
+    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-bold text-slate-900">공부 일정 목록</h2>
+          <span id="scheduleCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-primarySoft text-primary border border-primaryBorder tabular-nums">0개</span>
+        </div>
+        <button id="resetAllBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition">
+          전체 초기화
+        </button>
+      </div>
+
+      <div id="scheduleListContainer" class="space-y-2.5">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Firebase v10.14.1 Modular SDK & Complete Application Logic -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getMessaging, getToken, onMessage } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
+    import { getFirestore, collection, addDoc, doc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    // ============================================================================
+    // 1. Default Firebase Configuration (Paste yours here or use the UI panel)
+    // ============================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+    const DEFAULT_VAPID_KEY = "";
+
+    // LocalStorage Keys
+    const STORAGE_SCHEDULE_KEY = 'study_timer_wheel_schedule_v3';
+    const STORAGE_SOUND_KEY = 'study_timer_wheel_sound_v3';
+    const STORAGE_WAKELOCK_KEY = 'study_timer_wheel_wakelock_v3';
+    const STORAGE_FB_CONFIG_KEY = 'study_timer_wheel_fb_config_v3';
+    const STORAGE_VAPID_KEY = 'study_timer_wheel_vapid_v3';
+    const STORAGE_FCM_TOKEN_KEY = 'study_timer_wheel_fcm_token_v3';
+
+    // Firebase Runtime Instances
+    let activeFirebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
+    let activeVapidKey = DEFAULT_VAPID_KEY;
+    let firebaseApp = null;
+    let firestoreDb = null;
+    let fcmMessaging = null;
+    let fcmToken = null;
+    let isFirebaseReady = false;
+
+    // Timer & Schedule State
+    let tasks = [];
+    let isEngineRunning = false;
+    let waitStartMode = true;
+    let wakeLockEnabled = true;
+    let wakeLockSentinel = null;
+    let soundEnabled = true;
+    let toastTimeout = null;
+    let audioCtx = null;
+
+    // Wheel Picker State
+    let selectedStartHour = 9;
+    let selectedStartMinute = 0;
+    let selectedDurHour = 0;
+    let selectedDurMinute = 50;
+
+    // DOM References
+    const toastBanner = document.getElementById('toastBanner');
+    const toastMessage = document.getElementById('toastMessage');
+
+    const toggleSoundBtn = document.getElementById('toggleSoundBtn');
+    const soundIconOn = document.getElementById('soundIconOn');
+    const soundIconOff = document.getElementById('soundIconOff');
+    const soundStatusText = document.getElementById('soundStatusText');
+
+    const toggleFirebasePanelBtn = document.getElementById('toggleFirebasePanelBtn');
+    const firebasePanel = document.getElementById('firebasePanel');
+    const fbHeaderDot = document.getElementById('fbHeaderDot');
+    const fbStatusBadge = document.getElementById('fbStatusBadge');
+    const fbConfigInput = document.getElementById('fbConfigInput');
+    const vapidKeyInput = document.getElementById('vapidKeyInput');
+    const saveFbConfigBtn = document.getElementById('saveFbConfigBtn');
+    const downloadSwBtn = document.getElementById('downloadSwBtn');
+    const issueFcmTokenBtn = document.getElementById('issueFcmTokenBtn');
+    const copyFcmTokenBtn = document.getElementById('copyFcmTokenBtn');
+    const fcmTokenDisplay = document.getElementById('fcmTokenDisplay');
+
+    const timerStateBadge = document.getElementById('timerStateBadge');
+    const activeTimeRangeLabel = document.getElementById('activeTimeRangeLabel');
+    const currentClockLabel = document.getElementById('currentClockLabel');
+    const activeTaskTitle = document.getElementById('activeTaskTitle');
+    const countdownDisplay = document.getElementById('countdownDisplay');
+    const nextTaskPreview = document.getElementById('nextTaskPreview');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressBar = document.getElementById('progressBar');
+    const waitStartToggle = document.getElementById('waitStartToggle');
+    const wakeLockToggle = document.getElementById('wakeLockToggle');
+    const wakeLockStatusBadge = document.getElementById('wakeLockStatusBadge');
+
+    const startSyncBtn = document.getElementById('startSyncBtn');
+    const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+    const skipNextBtn = document.getElementById('skipNextBtn');
+    const testAlertBtn = document.getElementById('testAlertBtn');
+
+    const taskTitleInput = document.getElementById('taskTitleInput');
+    const setNowTimeBtn = document.getElementById('setNowTimeBtn');
+    const startTimeSummary = document.getElementById('startTimeSummary');
+    const durationSummary = document.getElementById('durationSummary');
+    const calculatedEndTimePreview = document.getElementById('calculatedEndTimePreview');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const scheduleCountBadge = document.getElementById('scheduleCountBadge');
+    const scheduleListContainer = document.getElementById('scheduleListContainer');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+
+    // ============================================================================
+    // 2. Utility & Formatting Helpers
+    // ============================================================================
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toastBanner.classList.remove('opacity-0', 'translate-y-2');
+      toastBanner.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toastBanner.classList.remove('opacity-100', 'translate-y-0');
+        toastBanner.classList.add('opacity-0', 'translate-y-2');
+      }, 3200);
+    }
+
+    function pad2(n) {
+      return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    }
+
+    function formatCountdown(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    }
+
+    function formatDurationKo(totalSec) {
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+      if (h > 0) return `${h}시간`;
+      return `${m}분`;
+    }
+
+    function computeEndClock(startH, startM, durH, durM) {
+      const totalStartMin = startH * 60 + startM;
+      const totalEndMin = (totalStartMin + durH * 60 + durM) % (24 * 60);
+      return {
+        hour: Math.floor(totalEndMin / 60),
+        minute: totalEndMin % 60
+      };
+    }
+
+    function parseHHMMToTodayMs(hhmmStr) {
+      const [hStr, mStr] = hhmmStr.split(':');
+      const now = new Date();
+      const target = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        Number(hStr),
+        Number(mStr),
+        0,
+        0
+      );
+      return target.getTime();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ============================================================================
+    // 3. Rotary Drum / Wheel Picker Component (Touch, Wheel, Click & Mouse Drag)
+    // ============================================================================
+    const WHEEL_ROW_HEIGHT = 38;
+
+    function createRotaryWheel({ containerId, min, max, padZero, suffix, initialValue, onChange }) {
+      const container = document.getElementById(containerId);
+      const count = max - min + 1;
+      let currentVal = Math.min(max, Math.max(min, initialValue));
+      let scrollTimer = null;
+
+      // Top spacer (1 row = 38px) so index 0 centers in the middle slot
+      const topSpacer = document.createElement('div');
+      topSpacer.style.height = `${WHEEL_ROW_HEIGHT}px`;
+      container.appendChild(topSpacer);
+
+      const itemEls = [];
+      for (let i = 0; i < count; i++) {
+        const val = min + i;
+        const item = document.createElement('div');
+        item.className = 'wheel-item flex items-center justify-center text-sm sm:text-base tabular-nums cursor-pointer inactive';
+        item.dataset.index = String(i);
+        item.dataset.value = String(val);
+        const labelVal = padZero ? pad2(val) : String(val);
+        item.innerHTML = `<span>${labelVal}</span><span class="text-xs ml-0.5 font-medium opacity-80">${suffix}</span>`;
+
+        // Click-to-select on adjacent items
+        item.addEventListener('click', () => {
+          if (container.dataset.justDragged === 'true') return;
+          setValue(val, true);
+        });
+
+        container.appendChild(item);
+        itemEls.push(item);
+      }
+
+      // Bottom spacer (1 row = 38px) so last index centers in the middle slot
+      const bottomSpacer = document.createElement('div');
+      bottomSpacer.style.height = `${WHEEL_ROW_HEIGHT}px`;
+      container.appendChild(bottomSpacer);
+
+      function highlightIndex(idx) {
+        for (let i = 0; i < itemEls.length; i++) {
+          if (i === idx) {
+            itemEls[i].classList.add('active');
+            itemEls[i].classList.remove('inactive');
+          } else {
+            itemEls[i].classList.add('inactive');
+            itemEls[i].classList.remove('active');
+          }
+        }
+      }
+
+      function syncFromScroll() {
+        const rawIdx = Math.round(container.scrollTop / WHEEL_ROW_HEIGHT);
+        const clampedIdx = Math.min(count - 1, Math.max(0, rawIdx));
+        highlightIndex(clampedIdx);
+        const newVal = min + clampedIdx;
+        if (newVal !== currentVal) {
+          currentVal = newVal;
+          onChange(currentVal);
+        }
+      }
+
+      container.addEventListener('scroll', () => {
+        syncFromScroll();
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          syncFromScroll();
+        }, 90);
+      }, { passive: true });
+
+      // Desktop Click-and-Drag Scrolling Support
+      let isDragging = false;
+      let startY = 0;
+      let startScrollTop = 0;
+      let movedDistance = 0;
+
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        movedDistance = 0;
+        startY = e.clientY;
+        startScrollTop = container.scrollTop;
+        container.style.scrollSnapType = 'none';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const deltaY = e.clientY - startY;
+        movedDistance = Math.abs(deltaY);
+        container.scrollTop = startScrollTop - deltaY;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        container.style.scrollSnapType = 'y mandatory';
+        if (movedDistance > 5) {
+          container.dataset.justDragged = 'true';
+          setTimeout(() => {
+            container.dataset.justDragged = 'false';
+          }, 80);
+        }
+        const snappedIdx = Math.min(count - 1, Math.max(0, Math.round(container.scrollTop / WHEEL_ROW_HEIGHT)));
+        container.scrollTo({
+          top: snappedIdx * WHEEL_ROW_HEIGHT,
+          behavior: 'smooth'
+        });
+      });
+
+      function setValue(val, smooth = true) {
+        const clampedVal = Math.min(max, Math.max(min, val));
+        const idx = clampedVal - min;
+        currentVal = clampedVal;
+        highlightIndex(idx);
+        container.scrollTo({
+          top: idx * WHEEL_ROW_HEIGHT,
+          behavior: smooth ? 'smooth' : 'auto'
+        });
+        onChange(currentVal);
+      }
+
+      // Initialize position without animation
+      setValue(currentVal, false);
+
+      return {
+        getValue: () => currentVal,
+        setValue
+      };
+    }
+
+    function updateWheelSummaries() {
+      startTimeSummary.textContent = `${pad2(selectedStartHour)}시 ${pad2(selectedStartMinute)}분`;
+      durationSummary.textContent = `${selectedDurHour}시간 ${selectedDurMinute}분`;
+      const endClock = computeEndClock(selectedStartHour, selectedStartMinute, selectedDurHour, selectedDurMinute);
+      calculatedEndTimePreview.textContent = `종료 ${pad2(endClock.hour)}:${pad2(endClock.minute)}`;
+    }
+
+    // Initialize the 4 Rotary Wheels
+    const nowInit = new Date();
+    selectedStartHour = nowInit.getHours();
+    selectedStartMinute = nowInit.getMinutes();
+
+    const startHourWheel = createRotaryWheel({
+      containerId: 'startHourWheel',
+      min: 0,
+      max: 23,
+      padZero: true,
+      suffix: '시',
+      initialValue: selectedStartHour,
+      onChange: (val) => {
+        selectedStartHour = val;
+        updateWheelSummaries();
+      }
+    });
+
+    const startMinuteWheel = createRotaryWheel({
+      containerId: 'startMinuteWheel',
+      min: 0,
+      max: 59,
+      padZero: true,
+      suffix: '분',
+      initialValue: selectedStartMinute,
+      onChange: (val) => {
+        selectedStartMinute = val;
+        updateWheelSummaries();
+      }
+    });
+
+    const durHourWheel = createRotaryWheel({
+      containerId: 'durHourWheel',
+      min: 0,
+      max: 12,
+      padZero: false,
+      suffix: '시간',
+      initialValue: selectedDurHour,
+      onChange: (val) => {
+        selectedDurHour = val;
+        updateWheelSummaries();
+      }
+    });
+
+    const durMinuteWheel = createRotaryWheel({
+      containerId: 'durMinuteWheel',
+      min: 0,
+      max: 59,
+      padZero: false,
+      suffix: '분',
+      initialValue: selectedDurMinute,
+      onChange: (val) => {
+        selectedDurMinute = val;
+        updateWheelSummaries();
+      }
+    });
+
+    updateWheelSummaries();
+
+    // ============================================================================
+    // 4. Web Audio Chime & Browser Notification
+    // ============================================================================
+    function playGentleChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.75);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.16);
+          osc.stop(now + idx * 0.16 + 0.8);
+        });
+      } catch (err) {
+        console.warn('Web Audio playback failed:', err);
+      }
+    }
+
+    function sendBrowserNotification(title, body) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'granted') {
+        try {
+          const n = new Notification(title, {
+            body,
+            tag: 'study-timer-notification',
+            renotify: true
+          });
+          n.onclick = () => {
+            window.focus();
+            n.close();
+          };
+        } catch (err) {
+          console.warn('Notification API error:', err);
+        }
+      }
+    }
+
+    function updateSoundUI() {
+      if (soundEnabled) {
+        soundIconOn.classList.remove('hidden');
+        soundIconOff.classList.add('hidden');
+        soundStatusText.textContent = '종료음 켜짐';
+      } else {
+        soundIconOn.classList.add('hidden');
+        soundIconOff.classList.remove('hidden');
+        soundStatusText.textContent = '종료음 꺼짐';
+      }
+    }
+
+    // ============================================================================
+    // 5. Screen Wake Lock API ('화면 꺼짐 방지')
+    // ============================================================================
+    function isWakeLockSupported() {
+      return typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+    }
+
+    function updateWakeLockUI() {
+      if (!isWakeLockSupported()) {
+        wakeLockToggle.checked = false;
+        wakeLockToggle.disabled = true;
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 border border-border';
+        wakeLockStatusBadge.textContent = '미지원 브라우저';
+        return;
+      }
+
+      if (!wakeLockEnabled) {
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-border';
+        wakeLockStatusBadge.textContent = '꺼짐';
+      } else if (wakeLockSentinel && !wakeLockSentinel.released) {
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        wakeLockStatusBadge.textContent = '화면 유지 활성';
+      } else {
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        wakeLockStatusBadge.textContent = '대기 중';
+      }
+    }
+
+    async function requestScreenWakeLock() {
+      if (!isWakeLockSupported() || !wakeLockEnabled) {
+        updateWakeLockUI();
+        return;
+      }
+      if (document.visibilityState !== 'visible') {
+        updateWakeLockUI();
+        return;
+      }
+      if (wakeLockSentinel && !wakeLockSentinel.released) {
+        updateWakeLockUI();
+        return;
+      }
+
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (wakeLockSentinel === sentinel) {
+            wakeLockSentinel = null;
+          }
+          updateWakeLockUI();
+        });
+      } catch (err) {
+        console.warn('Wake Lock request failed:', err);
+        wakeLockSentinel = null;
+      }
+      updateWakeLockUI();
+    }
+
+    async function releaseScreenWakeLock() {
+      if (wakeLockSentinel) {
+        const sentinel = wakeLockSentinel;
+        wakeLockSentinel = null;
+        try {
+          await sentinel.release();
+        } catch (err) {
+          console.warn('Wake Lock release warning:', err);
+        }
+      }
+      updateWakeLockUI();
+    }
+
+    async function syncWakeLockState() {
+      const activeTask = getActiveTask();
+      const shouldKeepAwake = Boolean(
+        wakeLockEnabled &&
+        isEngineRunning &&
+        activeTask &&
+        (activeTask.status === 'running' || activeTask.status === 'waiting')
+      );
+
+      if (shouldKeepAwake) {
+        await requestScreenWakeLock();
+      } else {
+        await releaseScreenWakeLock();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncWakeLockState();
+      }
+    });
+
+    // ============================================================================
+    // 6. Firebase v10.14.1 Modular SDK (FCM & Firestore)
+    // ============================================================================
+    function hasValidFirebaseConfig(cfg) {
+      return Boolean(cfg && cfg.apiKey && cfg.projectId && cfg.appId && cfg.messagingSenderId);
+    }
+
+    function updateFirebaseStatusUI() {
+      if (isFirebaseReady) {
+        fbHeaderDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        fbStatusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        fbStatusBadge.textContent = `연동됨 (${activeFirebaseConfig.projectId})`;
+      } else {
+        fbHeaderDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+        fbStatusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+        fbStatusBadge.textContent = '로컬 모드 (미연동)';
+      }
+
+      if (fcmToken) {
+        fcmTokenDisplay.textContent = fcmToken;
+        fcmTokenDisplay.classList.remove('text-slate-500');
+        fcmTokenDisplay.classList.add('text-slate-800');
+        copyFcmTokenBtn.classList.remove('hidden');
+      } else {
+        fcmTokenDisplay.textContent = '발급된 토큰 없음 (권한 허용 후 발급 가능)';
+        fcmTokenDisplay.classList.add('text-slate-500');
+        fcmTokenDisplay.classList.remove('text-slate-800');
+        copyFcmTokenBtn.classList.add('hidden');
+      }
+    }
+
+    async function initFirebaseServices() {
+      if (!hasValidFirebaseConfig(activeFirebaseConfig)) {
+        isFirebaseReady = false;
+        firestoreDb = null;
+        fcmMessaging = null;
+        updateFirebaseStatusUI();
+        return;
+      }
+
+      try {
+        const existingApps = getApps();
+        for (const app of existingApps) {
+          await deleteApp(app);
+        }
+
+        firebaseApp = initializeApp(activeFirebaseConfig);
+        firestoreDb = getFirestore(firebaseApp);
+
+        if ('Notification' in window && 'serviceWorker' in navigator) {
+          fcmMessaging = getMessaging(firebaseApp);
+          onMessage(fcmMessaging, (payload) => {
+            const title = payload.data?.title || payload.notification?.title || '공부 시간 종료';
+            const body = payload.data?.body || payload.notification?.body || '다음 공부 일정을 시작합니다.';
+            playGentleChime();
+            showToast(`${title} — ${body}`);
+          });
+        }
+
+        isFirebaseReady = true;
+      } catch (err) {
+        console.error('Firebase initialization error:', err);
+        isFirebaseReady = false;
+        showToast('Firebase 초기화 실패: 설정 JSON을 확인해 주세요.');
+      }
+      updateFirebaseStatusUI();
+    }
+
+    async function handleIssueFcmToken() {
+      if (!isFirebaseReady || !fcmMessaging) {
+        showToast('먼저 Firebase Config JSON을 저장해 주세요.');
+        firebasePanel.classList.remove('hidden');
+        return;
+      }
+      if (!activeVapidKey) {
+        showToast('Web Push VAPID 공개 키를 입력해 주세요.');
+        firebasePanel.classList.remove('hidden');
+        return;
+      }
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        showToast('이 브라우저는 Service Worker 또는 웹 푸시를 지원하지 않습니다.');
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          showToast('알림 권한이 차단되어 FCM 토큰을 발급할 수 없습니다.');
+          return;
+        }
+
+        const swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        const token = await getToken(fcmMessaging, {
+          vapidKey: activeVapidKey,
+          serviceWorkerRegistration: swReg
+        });
+
+        if (token) {
+          fcmToken = token;
+          localStorage.setItem(STORAGE_FCM_TOKEN_KEY, token);
+          updateFirebaseStatusUI();
+          showToast('FCM 푸시 토큰이 발급되었습니다.');
+        } else {
+          showToast('토큰을 가져오지 못했습니다. VAPID 키를 확인해 주세요.');
+        }
+      } catch (err) {
+        console.error('FCM token error:', err);
+        showToast('FCM 토큰 발급 실패: HTTPS 환경 및 /firebase-messaging-sw.js 경로를 확인하세요.');
+      }
+    }
+
+    function downloadServiceWorkerFile() {
+      const cfg = hasValidFirebaseConfig(activeFirebaseConfig)
+        ? activeFirebaseConfig
+        : {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+          };
+
+      const swContent = `// firebase-messaging-sw.js (웹사이트 루트 경로 /firebase-messaging-sw.js 에 배치하세요)
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
+
+firebase.initializeApp(${JSON.stringify(cfg, null, 2)});
+
+const messaging = firebase.messaging();
+
+messaging.onBackgroundMessage((payload) => {
+  const title = payload.data?.title || '⏰ 공부 시간 종료!';
+  const options = {
+    body: payload.data?.body || '다음 공부 일정을 시작할 시간입니다.',
+    tag: 'study-timer-alert',
+    renotify: true
+  };
+  self.registration.showNotification(title, options);
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if ('focus' in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow('/');
+    })
+  );
+});
+`;
+      const blob = new Blob([swContent], { type: 'application/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'firebase-messaging-sw.js';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('firebase-messaging-sw.js 파일이 다운로드되었습니다.');
+    }
+
+    async function syncTasksToFirestore() {
+      if (!isFirebaseReady || !firestoreDb || !fcmToken) return false;
+
+      const pendingTasks = tasks.filter(t => t.status !== 'completed');
+      if (pendingTasks.length === 0) return false;
+
+      try {
+        const nowMs = Date.now();
+        let cursorMs = nowMs;
+
+        for (let i = 0; i < pendingTasks.length; i++) {
+          const task = pendingTasks[i];
+          const nextTask = pendingTasks[i + 1];
+
+          let startMs = cursorMs;
+          if (task.startedAtMs) {
+            startMs = task.startedAtMs;
+          } else if (waitStartMode) {
+            const schedMs = parseHHMMToTodayMs(task.startTimeStr);
+            startMs = Math.max(cursorMs, schedMs);
+          }
+
+          const endMs = startMs + task.durationSec * 1000;
+          cursorMs = endMs;
+
+          // Cancel previous Firestore reservation if re-scheduling
+          if (task.firestoreDocId) {
+            await updateFirestoreTaskStatus(task.firestoreDocId, 'cancelled');
+          }
+
+          const docRef = await addDoc(collection(firestoreDb, 'scheduled_timers'), {
+            taskName: task.title,
+            nextTaskName: nextTask ? nextTask.title : '모든 공부 일정 완료',
+            startTimeMs: startMs,
+            endTimeMs: endMs,
+            fcmToken: fcmToken,
+            status: 'scheduled',
+            createdAt: serverTimestamp()
+          });
+
+          task.firestoreDocId = docRef.id;
+        }
+        saveLocalState();
+        renderScheduleList();
+        return true;
+      } catch (err) {
+        console.error('Firestore schedule sync error:', err);
+        showToast('Firestore 예약 저장 실패 (로컬 타이머로 계속 진행됩니다).');
+        return false;
+      }
+    }
+
+    async function updateFirestoreTaskStatus(docId, status) {
+      if (!isFirebaseReady || !firestoreDb || !docId) return;
+      try {
+        await updateDoc(doc(firestoreDb, 'scheduled_timers', docId), {
+          status,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('Firestore status update warning:', err);
+      }
+    }
+
+    // ============================================================================
+    // 7. LocalStorage Persistence
+    // ============================================================================
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_SCHEDULE_KEY, JSON.stringify({
+          tasks,
+          isEngineRunning,
+          waitStartMode
+        }));
+      } catch (err) {
+        console.warn('LocalStorage save failed:', err);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const rawSchedule = localStorage.getItem(STORAGE_SCHEDULE_KEY);
+        if (rawSchedule) {
+          const parsed = JSON.parse(rawSchedule);
+          if (Array.isArray(parsed.tasks)) tasks = parsed.tasks;
+          if (typeof parsed.isEngineRunning === 'boolean') isEngineRunning = parsed.isEngineRunning;
+          if (typeof parsed.waitStartMode === 'boolean') waitStartMode = parsed.waitStartMode;
+        }
+
+        const savedSound = localStorage.getItem(STORAGE_SOUND_KEY);
+        if (savedSound !== null) soundEnabled = JSON.parse(savedSound);
+
+        const savedWakeLock = localStorage.getItem(STORAGE_WAKELOCK_KEY);
+        if (savedWakeLock !== null) wakeLockEnabled = JSON.parse(savedWakeLock);
+
+        const savedFbCfg = localStorage.getItem(STORAGE_FB_CONFIG_KEY);
+        if (savedFbCfg) {
+          const parsedCfg = JSON.parse(savedFbCfg);
+          if (hasValidFirebaseConfig(parsedCfg)) activeFirebaseConfig = parsedCfg;
+        }
+
+        const savedVapid = localStorage.getItem(STORAGE_VAPID_KEY);
+        if (savedVapid) activeVapidKey = savedVapid;
+
+        const savedToken = localStorage.getItem(STORAGE_FCM_TOKEN_KEY);
+        if (savedToken) fcmToken = savedToken;
+      } catch (err) {
+        console.warn('LocalStorage load warning:', err);
+      }
+    }
+
+    function populateConfigInputs() {
+      if (hasValidFirebaseConfig(activeFirebaseConfig)) {
+        fbConfigInput.value = JSON.stringify(activeFirebaseConfig, null, 2);
+      }
+      if (activeVapidKey) {
+        vapidKeyInput.value = activeVapidKey;
+      }
+    }
+
+    // ============================================================================
+    // 8. Core Drift-Free Timer Engine & Auto-Next Transition
+    // ============================================================================
+    function getActiveTask() {
+      return tasks.find(t => t.status !== 'completed') || null;
+    }
+
+    function getNextTaskAfter(currentId) {
+      const idx = tasks.findIndex(t => t.id === currentId);
+      if (idx === -1) return null;
+      for (let i = idx + 1; i < tasks.length; i++) {
+        if (tasks[i].status !== 'completed') return tasks[i];
+      }
+      return null;
+    }
+
+    async function completeActiveTask(task, skipped = false) {
+      task.status = 'completed';
+      task.startedAtMs = null;
+
+      if (task.firestoreDocId) {
+        await updateFirestoreTaskStatus(task.firestoreDocId, skipped ? 'cancelled' : 'completed');
+      }
+
+      const nextTask = getNextTaskAfter(task.id);
+      if (!skipped) {
+        playGentleChime();
+        const nextMsg = nextTask ? `다음 일정: ${nextTask.title}` : '모든 공부 일정을 완료했습니다!';
+        sendBrowserNotification(`⏰ [${task.title}] 완료!`, nextMsg);
+        showToast(`[${task.title}] 종료! ${nextMsg}`);
+      }
+
+      if (!nextTask) {
+        isEngineRunning = false;
+      }
+
+      saveLocalState();
+      renderScheduleList();
+      await syncWakeLockState();
+    }
+
+    function engineTick() {
+      const now = new Date();
+      const nowMs = now.getTime();
+      currentClockLabel.textContent = `현재 시각 ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+      const activeTask = getActiveTask();
+
+      // Case 1: Empty or All Completed
+      if (!activeTask) {
+        if (isEngineRunning && tasks.length > 0) {
+          isEngineRunning = false;
+          saveLocalState();
+        }
+        syncWakeLockState();
+        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+        timerStateBadge.textContent = tasks.length > 0 ? '모든 일정 완료' : '일정 없음';
+        activeTimeRangeLabel.textContent = '';
+        activeTaskTitle.textContent = tasks.length > 0 ? '오늘 계획한 모든 공부를 마쳤습니다!' : '아래에서 공부 일정을 추가해 주세요';
+        countdownDisplay.textContent = '00:00:00';
+        nextTaskPreview.textContent = '다음 일정: 없음';
+        progressPercent.textContent = tasks.length > 0 ? '100%' : '0%';
+        progressBar.style.width = tasks.length > 0 ? '100%' : '0%';
+        pauseResumeBtn.textContent = '일시정지';
+        return;
+      }
+
+      const nextTask = getNextTaskAfter(activeTask.id);
+      nextTaskPreview.textContent = `다음 일정: ${nextTask ? nextTask.title : '없음'}`;
+      activeTaskTitle.textContent = activeTask.title;
+      activeTimeRangeLabel.textContent = `${activeTask.startTimeStr} ~ ${activeTask.endTimeStr} (${formatDurationKo(activeTask.durationSec)})`;
+
+      // Case 2: Paused / Not Started Yet
+      if (!isEngineRunning) {
+        syncWakeLockState();
+        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        timerStateBadge.textContent = '대기 / 일시정지';
+        countdownDisplay.textContent = formatCountdown(activeTask.durationSec * 1000);
+        progressPercent.textContent = '0%';
+        progressBar.style.width = '0%';
+        pauseResumeBtn.textContent = '재개';
+        return;
+      }
+
+      pauseResumeBtn.textContent = '일시정지';
+
+      // Case 3: Running or Waiting for Scheduled Start Time
+      if (!activeTask.startedAtMs) {
+        const scheduledStartMs = parseHHMMToTodayMs(activeTask.startTimeStr);
+        if (waitStartMode && nowMs < scheduledStartMs) {
+          if (activeTask.status !== 'waiting') {
+            activeTask.status = 'waiting';
+            renderScheduleList();
+          }
+          syncWakeLockState();
+          const waitRemainingMs = scheduledStartMs - nowMs;
+          timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+          timerStateBadge.textContent = `${activeTask.startTimeStr} 시작 대기 중`;
+          countdownDisplay.textContent = `-${formatCountdown(waitRemainingMs)}`;
+          progressPercent.textContent = '대기';
+          progressBar.style.width = '0%';
+          return;
+        } else {
+          activeTask.startedAtMs = nowMs;
+          activeTask.status = 'running';
+          saveLocalState();
+          renderScheduleList();
+          syncWakeLockState();
+        }
+      } else {
+        if (activeTask.status !== 'running') {
+          activeTask.status = 'running';
+          renderScheduleList();
+        }
+        syncWakeLockState();
+      }
+
+      const totalBlockMs = activeTask.durationSec * 1000;
+      const elapsedMs = nowMs - activeTask.startedAtMs;
+      const remainingMs = totalBlockMs - elapsedMs;
+
+      if (remainingMs <= 0) {
+        completeActiveTask(activeTask, false);
+        return;
+      }
+
+      timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-primarySoft text-primary border border-primaryBorder';
+      timerStateBadge.textContent = '공부 진행 중';
+      countdownDisplay.textContent = formatCountdown(remainingMs);
+
+      const pct = Math.min(100, Math.max(0, Math.round((elapsedMs / totalBlockMs) * 100)));
+      progressPercent.textContent = `${pct}%`;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    // ============================================================================
+    // 9. Render Study Schedule Queue List
+    // ============================================================================
+    function renderScheduleList() {
+      scheduleCountBadge.textContent = `${tasks.length}개`;
+
+      if (tasks.length === 0) {
+        scheduleListContainer.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-border bg-surface/60">
+            <p class="text-xs sm:text-sm font-medium text-slate-500">아직 등록된 공부 일정이 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">위에서 휠을 돌려 시작 시간과 진행 시간을 맞춘 뒤 일정을 추가해 보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      scheduleListContainer.innerHTML = tasks.map((task, idx) => {
+        let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">대기 중</span>`;
+        let cardBorder = 'border-border bg-surface/50';
+
+        if (task.status === 'running') {
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary text-white">진행 중</span>`;
+          cardBorder = 'border-primary bg-primarySoft/40';
+        } else if (task.status === 'waiting') {
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">예약 대기</span>`;
+          cardBorder = 'border-indigo-300 bg-indigo-50/30';
+        } else if (task.status === 'completed') {
+          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">완료</span>`;
+          cardBorder = 'border-border bg-slate-50 opacity-70';
+        }
+
+        const fcmBadge = (task.firestoreDocId && task.status !== 'completed')
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">서버 예약됨</span>`
+          : '';
+
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${cardBorder} transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-xs font-bold text-slate-400 tabular-nums">#${idx + 1}</span>
+                ${statusBadge}
+                ${fcmBadge}
+                <span class="text-xs font-semibold text-slate-600 tabular-nums ml-0.5">
+                  ${task.startTimeStr} ~ ${task.endTimeStr}
+                </span>
+                <span class="text-xs text-slate-400">•</span>
+                <span class="text-xs font-semibold text-primary tabular-nums">${formatDurationKo(task.durationSec)}</span>
+              </div>
+              <p class="text-sm font-bold text-slate-900 truncate ${task.status === 'completed' ? 'line-through text-slate-500' : ''}">
+                ${escapeHtml(task.title)}
+              </p>
+            </div>
+
+            <button type="button" data-delete-id="${task.id}" class="delete-task-btn p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="일정 삭제">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.delete-task-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.deleteId;
+          const target = tasks.find(t => t.id === id);
+          if (target && target.firestoreDocId && target.status !== 'completed') {
+            await updateFirestoreTaskStatus(target.firestoreDocId, 'cancelled');
+          }
+          tasks = tasks.filter(t => t.id !== id);
+          if (tasks.length === 0) {
+            isEngineRunning = false;
+          }
+          saveLocalState();
+          renderScheduleList();
+          await syncWakeLockState();
+          engineTick();
+          showToast('일정이 삭제되었습니다.');
+        });
+      });
+    }
+
+    // ============================================================================
+    // 10. Event Listeners
+    // ============================================================================
+    // Set Start Time Wheels to Current Local Time
+    setNowTimeBtn.addEventListener('click', () => {
+      const now = new Date();
+      startHourWheel.setValue(now.getHours(), true);
+      startMinuteWheel.setValue(now.getMinutes(), true);
+      showToast(`현재 시각(${pad2(now.getHours())}시 ${pad2(now.getMinutes())}분)으로 맞췄습니다.`);
+    });
+
+    // Duration Preset Chips smoothly spin Duration Wheels
+    document.querySelectorAll('.dur-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const h = Number(chip.dataset.durH || 0);
+        const m = Number(chip.dataset.durM || 0);
+        durHourWheel.setValue(h, true);
+        durMinuteWheel.setValue(m, true);
+      });
+    });
+
+    // Add New Study Block & Auto-Chain Start Time Wheels to End Time
+    function handleAddTask() {
+      const rawTitle = taskTitleInput.value.trim();
+      const title = rawTitle || `공부 블록 ${tasks.length + 1}`;
+      const durationSec = selectedDurHour * 3600 + selectedDurMinute * 60;
+
+      if (durationSec <= 0) {
+        showToast('진행 시간을 최소 1분 이상으로 휠을 돌려 설정해 주세요.');
+        return;
+      }
+
+      const startTimeStr = `${pad2(selectedStartHour)}:${pad2(selectedStartMinute)}`;
+      const endClock = computeEndClock(selectedStartHour, selectedStartMinute, selectedDurHour, selectedDurMinute);
+      const endTimeStr = `${pad2(endClock.hour)}:${pad2(endClock.minute)}`;
+
+      const newTask = {
+        id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        startTimeStr,
+        endTimeStr,
+        durationSec,
+        status: 'pending',
+        startedAtMs: null,
+        firestoreDocId: null
+      };
+
+      tasks.push(newTask);
+      taskTitleInput.value = '';
+
+      // Smoothly spin Start Time wheels to the computed endTime for seamless chaining
+      startHourWheel.setValue(endClock.hour, true);
+      startMinuteWheel.setValue(endClock.minute, true);
+
+      saveLocalState();
+      renderScheduleList();
+      engineTick();
+      showToast(`[${title}] 추가 완료! 다음 시작 시각이 ${endTimeStr}으로 자동 연결되었습니다.`);
+    }
+
+    addTaskBtn.addEventListener('click', handleAddTask);
+    taskTitleInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAddTask();
+      }
+    });
+
+    // Start / Sync with Server
+    startSyncBtn.addEventListener('click', async () => {
+      const activeTask = getActiveTask();
+      if (!activeTask) {
+        showToast('시작할 대기 중인 공부 일정이 없습니다.');
+        return;
+      }
+
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+
+      isEngineRunning = true;
+      const synced = await syncTasksToFirestore();
+      saveLocalState();
+      renderScheduleList();
+      await syncWakeLockState();
+      engineTick();
+
+      if (synced) {
+        showToast('타이머 시작 및 Firebase 서버 정각 푸시 예약이 완료되었습니다.');
+      } else {
+        showToast('공부 타이머가 시작되었습니다.');
+      }
+    });
+
+    // Pause / Resume
+    pauseResumeBtn.addEventListener('click', async () => {
+      const activeTask = getActiveTask();
+      if (!activeTask) {
+        showToast('진행 중인 일정이 없습니다.');
+        return;
+      }
+
+      if (isEngineRunning) {
+        // Pause and preserve remaining duration
+        if (activeTask.startedAtMs) {
+          const elapsedSec = Math.floor((Date.now() - activeTask.startedAtMs) / 1000);
+          activeTask.durationSec = Math.max(1, activeTask.durationSec - elapsedSec);
+          activeTask.startedAtMs = null;
+        }
+        activeTask.status = 'pending';
+        isEngineRunning = false;
+
+        for (const t of tasks) {
+          if (t.firestoreDocId && t.status !== 'completed') {
+            await updateFirestoreTaskStatus(t.firestoreDocId, 'cancelled');
+            t.firestoreDocId = null;
+          }
+        }
+
+        saveLocalState();
+        renderScheduleList();
+        await syncWakeLockState();
+        engineTick();
+        showToast('타이머가 일시정지되었습니다.');
+      } else {
+        isEngineRunning = true;
+        const synced = await syncTasksToFirestore();
+        saveLocalState();
+        renderScheduleList();
+        await syncWakeLockState();
+        engineTick();
+        showToast(synced ? '타이머 재개 및 서버 예약이 갱신되었습니다.' : '타이머를 재개합니다.');
+      }
+    });
+
+    // Skip to Next Block
+    skipNextBtn.addEventListener('click', async () => {
+      const activeTask = getActiveTask();
+      if (!activeTask) {
+        showToast('건너뛸 일정이 없습니다.');
+        return;
+      }
+      await completeActiveTask(activeTask, true);
+      showToast(`[${activeTask.title}] 일정을 건너뛰고 다음 일정으로 전환했습니다.`);
+      engineTick();
+    });
+
+    // Test Alert & Sound
+    testAlertBtn.addEventListener('click', async () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      playGentleChime();
+      sendBrowserNotification('🔔 공부 타이머 알림 테스트', '설정한 공부 시간이 끝나면 이렇게 알림과 종료음이 울립니다.');
+      showToast('알림과 종료음 테스트를 실행했습니다.');
+    });
+
+    // Toggles
+    waitStartToggle.addEventListener('change', (e) => {
+      waitStartMode = e.target.checked;
+      saveLocalState();
+      engineTick();
+    });
+
+    wakeLockToggle.addEventListener('change', async (e) => {
+      if (!isWakeLockSupported()) {
+        e.target.checked = false;
+        updateWakeLockUI();
+        showToast('현재 브라우저는 화면 꺼짐 방지(Wake Lock)를 지원하지 않습니다.');
+        return;
+      }
+      wakeLockEnabled = e.target.checked;
+      localStorage.setItem(STORAGE_WAKELOCK_KEY, JSON.stringify(wakeLockEnabled));
+      await syncWakeLockState();
+      showToast(wakeLockEnabled ? '화면 꺼짐 방지가 켜졌습니다.' : '화면 꺼짐 방지가 꺼졌습니다.');
+    });
+
+    toggleSoundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem(STORAGE_SOUND_KEY, JSON.stringify(soundEnabled));
+      updateSoundUI();
+      if (soundEnabled) playGentleChime();
+    });
+
+    // Firebase Panel & Config Controls
+    toggleFirebasePanelBtn.addEventListener('click', () => {
+      firebasePanel.classList.toggle('hidden');
+    });
+
+    saveFbConfigBtn.addEventListener('click', async () => {
+      const rawJson = fbConfigInput.value.trim();
+      const vapid = vapidKeyInput.value.trim();
+
+      if (!rawJson) {
+        activeFirebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
+        activeVapidKey = vapid;
+        localStorage.removeItem(STORAGE_FB_CONFIG_KEY);
+        localStorage.setItem(STORAGE_VAPID_KEY, vapid);
+        await initFirebaseServices();
+        showToast('Firebase 설정이 초기화되었습니다.');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (!hasValidFirebaseConfig(parsed)) {
+          showToast('apiKey, projectId, messagingSenderId, appId가 모두 포함되어야 합니다.');
+          return;
+        }
+        activeFirebaseConfig = parsed;
+        activeVapidKey = vapid;
+        localStorage.setItem(STORAGE_FB_CONFIG_KEY, JSON.stringify(parsed));
+        localStorage.setItem(STORAGE_VAPID_KEY, vapid);
+        await initFirebaseServices();
+        showToast('Firebase 설정이 저장 및 적용되었습니다.');
+      } catch (err) {
+        showToast('유효한 JSON 형식이 아닙니다. 따옴표와 중괄호를 확인해 주세요.');
+      }
+    });
+
+    downloadSwBtn.addEventListener('click', downloadServiceWorkerFile);
+    issueFcmTokenBtn.addEventListener('click', handleIssueFcmToken);
+
+    copyFcmTokenBtn.addEventListener('click', () => {
+      if (!fcmToken) return;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = fcmToken;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('FCM 토큰이 클립보드에 복사되었습니다.');
+    });
+
+    // Reset All
+    resetAllBtn.addEventListener('click', async () => {
+      for (const t of tasks) {
+        if (t.firestoreDocId && t.status !== 'completed') {
+          await updateFirestoreTaskStatus(t.firestoreDocId, 'cancelled');
+        }
+      }
+      tasks = [];
+      isEngineRunning = false;
+      saveLocalState();
+      renderScheduleList();
+      await syncWakeLockState();
+      engineTick();
+      showToast('모든 공부 일정이 초기화되었습니다.');
+    });
+
+    // ============================================================================
+    // 11. Bootstrap on Load
+    // ============================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadLocalState();
+      waitStartToggle.checked = waitStartMode;
+      wakeLockToggle.checked = isWakeLockSupported() ? wakeLockEnabled : false;
+      updateWakeLockUI();
+      updateSoundUI();
+      populateConfigInputs();
+      renderScheduleList();
+
+      await initFirebaseServices();
+      await syncWakeLockState();
+      engineTick();
+      setInterval(engineTick, 250);
+    });
+  </script>
+</body>
+</html>
