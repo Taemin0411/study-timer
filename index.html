@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>공부 타이머 — 휠 피커 & 스마트 스케줄러</title>
+  <title>공부 타이머 — 글라스모피즘 스마트 스케줄러</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="icon" type="image/png" href="apple-touch-icon.png"/>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <script>
     tailwind.config = {
@@ -15,71 +14,159 @@
             sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
           },
           colors: {
-            surface: '#F8FAFC',
-            card: '#FFFFFF',
-            border: '#E2E8F0',
-            primary: '#2563EB',
-            primaryHover: '#1D4ED8',
-            primarySoft: '#EFF6FF',
-            primaryBorder: '#BFDBFE',
+            primary: '#4F46E5',
+            primaryHover: '#4338CA',
           }
         }
       }
     };
   </script>
   <style>
-    /* Tabular numbers for crisp countdowns and wheel values */
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
 
-    /* Hide native scrollbars on rotary drum wheels */
-    .wheel-scroller {
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      scroll-snap-type: y mandatory;
-      overscroll-behavior-y: contain;
-    }
-    .wheel-scroller::-webkit-scrollbar {
-      display: none;
-    }
-
-    .wheel-item {
-      height: 38px;
-      scroll-snap-align: center;
-      scroll-snap-stop: always;
-      user-select: none;
-      transition: color 0.14s ease, transform 0.14s ease, font-weight 0.14s ease;
+    /* Aurora Pastel Mesh Gradient Background */
+    body {
+      background-color: #eef2ff;
+      background-image:
+        radial-gradient(at 8% 10%, rgba(199, 210, 254, 0.85) 0px, transparent 52%),
+        radial-gradient(at 92% 14%, rgba(186, 230, 253, 0.85) 0px, transparent 50%),
+        radial-gradient(at 84% 88%, rgba(251, 207, 232, 0.72) 0px, transparent 52%),
+        radial-gradient(at 14% 86%, rgba(221, 214, 254, 0.82) 0px, transparent 54%);
+      background-attachment: fixed;
     }
 
-    .wheel-item.active {
-      color: #1D4ED8;
-      font-weight: 700;
-      transform: scale(1.04);
+    /* Glassmorphism Surface Utilities */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 10px 36px rgba(31, 38, 135, 0.08),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.92);
     }
 
-    .wheel-item.inactive {
-      color: #94A3B8;
-      font-weight: 500;
-      transform: scale(0.95);
+    .glass-sub {
+      background: rgba(255, 255, 255, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
     }
 
-    /* Top and bottom gradient fade masks for 3D drum depth */
-    .wheel-mask-top {
-      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0) 100%);
+    /* Native Time Input Clean Alignment & Mobile Overflow Fix */
+    input[type="time"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
     }
-    .wheel-mask-bottom {
-      background: linear-gradient(to top, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.35) 65%, rgba(255, 255, 255, 0) 100%);
+
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: left;
+      min-width: 0;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.7;
+      transition: opacity 0.15s ease;
+    }
+    input[type="time"]::-webkit-calendar-picker-indicator:hover {
+      opacity: 1;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(18px, -14px, 0) scale(1.04); }
+    }
+    .orb-float {
+      animation: floatSlow 14s ease-in-out infinite;
     }
   </style>
 </head>
-<body class="bg-surface text-slate-900 font-sans antialiased min-h-screen selection:bg-blue-100 selection:text-blue-900">
+<body class="text-slate-800 font-sans antialiased min-h-screen relative overflow-x-hidden selection:bg-indigo-200 selection:text-indigo-950">
+
+  <!-- Decorative Blurred Aurora Light Orbs -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10" aria-hidden="true">
+    <div class="orb-float absolute -top-24 -left-24 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-indigo-300/40 blur-3xl"></div>
+    <div class="orb-float absolute top-1/4 -right-24 w-72 h-72 sm:w-[26rem] sm:h-[26rem] rounded-full bg-sky-300/40 blur-3xl" style="animation-delay: -4s;"></div>
+    <div class="orb-float absolute -bottom-28 left-1/3 w-80 h-80 sm:w-[30rem] sm:h-[30rem] rounded-full bg-rose-200/45 blur-3xl" style="animation-delay: -8s;"></div>
+  </div>
 
   <!-- Toast Notification Banner (Replaces alert) -->
-  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[92vw]">
-    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 border border-slate-700">
-      <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+  <div id="toastBanner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 max-w-[92vw]">
+    <div class="bg-slate-900/85 backdrop-blur-xl text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 border border-white/20">
+      <span class="w-2 h-2 rounded-full bg-indigo-400 shrink-0 animate-pulse"></span>
       <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <!-- Paste Schedule Glassmorphism Modal -->
+  <div id="pasteModalBackdrop" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/25 backdrop-blur-md">
+    <div class="glass-card w-full max-w-xl rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-white/60 pb-3.5">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">공부 일정 텍스트 붙여넣기</h3>
+          <p class="text-xs text-slate-600 mt-0.5">복사해 둔 시간표를 붙여넣으면 자동으로 시간과 할 일을 분석합니다.</p>
+        </div>
+        <button id="closePasteModalBtn" type="button" class="p-2 rounded-xl bg-white/60 hover:bg-white text-slate-500 hover:text-slate-800 border border-white/80 transition" aria-label="모달 닫기">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Format Guide Box -->
+      <div class="glass-sub rounded-2xl p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-indigo-700">지원하는 표준 및 유연 형식 안내</span>
+          <div class="flex items-center gap-1.5">
+            <button id="fillPasteSampleBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-indigo-700 transition">
+              예시 채우기
+            </button>
+            <button id="readClipboardBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-[11px] font-semibold text-white transition">
+              클립보드에서 붙여넣기
+            </button>
+          </div>
+        </div>
+        <pre class="text-[11px] font-mono text-slate-600 bg-white/55 rounded-xl p-2.5 border border-white/70 overflow-x-auto leading-relaxed">[09:00] 수학 (라이트쎈) | 50분
+[09:50] 영어 단어 암기 | 30분
+[10:20] 물리학 역학 문제풀이 | 1시간 20분
+- 시작 시간 생략 시 앞 일정 종료 시각에 자동 연결 | 40분</pre>
+      </div>
+
+      <!-- Textarea Input -->
+      <div>
+        <label for="pasteScheduleTextarea" class="block text-xs font-semibold text-slate-700 mb-1.5">일정 텍스트 입력</label>
+        <textarea id="pasteScheduleTextarea" rows="5" placeholder="여기에 일정을 붙여넣거나 직접 입력하세요..." class="glass-input w-full rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-mono text-slate-800 placeholder:text-slate-400 leading-relaxed"></textarea>
+      </div>
+
+      <!-- Real-Time Parsing Preview -->
+      <div class="glass-sub rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">실시간 분석 미리보기</span>
+          <span id="parsedCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-700 border border-indigo-300/50 tabular-nums">0개 인식됨</span>
+        </div>
+        <div id="parsedPreviewList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+          <p class="text-xs text-slate-400 py-2 text-center">텍스트를 입력하면 인식된 일정과 종료 시각이 여기에 표시됩니다.</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button id="appendParsedBtn" type="button" class="py-3 px-4 rounded-2xl bg-white/80 hover:bg-white border border-white text-indigo-700 text-xs sm:text-sm font-bold shadow-sm transition">
+          기존 목록 뒤에 추가
+        </button>
+        <button id="overwriteParsedBtn" type="button" class="py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition">
+          기존 목록 덮어쓰기
+        </button>
+      </div>
     </div>
   </div>
 
@@ -89,21 +176,21 @@
     <!-- Header -->
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <div class="flex items-center gap-2">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-primary text-white font-bold text-sm">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 text-white shadow-md shadow-indigo-500/25">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <circle cx="12" cy="13" r="8" />
               <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6M12 2v3" />
             </svg>
           </span>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">공부 타이머</h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">공부 타이머</h1>
         </div>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">휠을 돌려 시작 시각과 공부 시간을 설정하면 정각 알림 후 자동으로 다음 일정이 이어집니다.</p>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">시스템 시간 휠로 간편하게 계획하고, 정각 알림과 함께 다음 일정으로 자동 전환됩니다.</p>
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="toggleSoundBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-          <svg id="soundIconOn" class="w-4 h-4 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="toggleSoundBtn" type="button" class="glass-sub inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 hover:bg-white/80 transition">
+          <svg id="soundIconOn" class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
           </svg>
           <svg id="soundIconOff" class="w-4 h-4 text-slate-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -112,21 +199,21 @@
           <span id="soundStatusText">종료음 켜짐</span>
         </button>
 
-        <button id="toggleFirebasePanelBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-          <span id="fbHeaderDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+        <button id="toggleFirebasePanelBtn" type="button" class="glass-sub inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold text-slate-700 hover:bg-white/80 transition">
+          <span id="fbHeaderDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span>Firebase / FCM 설정</span>
         </button>
       </div>
     </header>
 
     <!-- Collapsible Firebase / FCM Settings Card -->
-    <section id="firebasePanel" class="hidden bg-card border border-border rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+    <section id="firebasePanel" class="hidden glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/60 pb-3.5">
         <div>
           <h2 class="text-sm font-bold text-slate-900">백그라운드 푸시 연동 (Firebase FCM & Firestore)</h2>
-          <p class="text-xs text-slate-500 mt-0.5">탭을 닫아도 정각 푸시를 받으려면 Firebase 웹 설정과 VAPID 키를 입력하세요.</p>
+          <p class="text-xs text-slate-600 mt-0.5">탭을 닫아도 정각 푸시를 받으려면 Firebase 웹 설정과 VAPID 키를 입력하세요.</p>
         </div>
-        <span id="fbStatusBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+        <span id="fbStatusBadge" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/70 text-slate-600 border border-white">
           로컬 모드 (미연동)
         </span>
       </div>
@@ -134,18 +221,18 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div>
           <label for="fbConfigInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Firebase Config JSON</label>
-          <textarea id="fbConfigInput" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-primary"></textarea>
+          <textarea id="fbConfigInput" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="glass-input w-full rounded-2xl px-3 py-2 text-xs font-mono text-slate-800"></textarea>
         </div>
         <div class="flex flex-col justify-between space-y-3">
           <div>
             <label for="vapidKeyInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Web Push VAPID 공개 키</label>
-            <input id="vapidKeyInput" type="text" placeholder="BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFg..." class="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-primary" />
+            <input id="vapidKeyInput" type="text" placeholder="BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFg..." class="glass-input w-full rounded-2xl px-3 py-2.5 text-xs font-mono text-slate-800" />
           </div>
           <div class="flex flex-wrap gap-2">
-            <button id="saveFbConfigBtn" type="button" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
+            <button id="saveFbConfigBtn" type="button" class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
               설정 저장 및 초기화
             </button>
-            <button id="downloadSwBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-primarySoft text-primary border border-primaryBorder text-xs font-semibold hover:bg-blue-100 transition">
+            <button id="downloadSwBtn" type="button" class="px-3.5 py-2.5 rounded-2xl bg-white/80 text-indigo-700 border border-white text-xs font-semibold hover:bg-white transition">
               firebase-messaging-sw.js 다운로드
             </button>
           </div>
@@ -153,16 +240,16 @@
       </div>
 
       <!-- FCM Token Issuance & Display -->
-      <div class="bg-surface border border-border rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="glass-sub rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0 flex-1">
           <span class="text-xs font-semibold text-slate-700 block">기기 FCM 푸시 토큰</span>
           <p id="fcmTokenDisplay" class="text-[11px] font-mono text-slate-500 truncate mt-0.5">발급된 토큰 없음 (권한 허용 후 발급 가능)</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <button id="issueFcmTokenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primaryHover transition">
+          <button id="issueFcmTokenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition">
             알림 권한 및 FCM 토큰 발급
           </button>
-          <button id="copyFcmTokenBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-card border border-border text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          <button id="copyFcmTokenBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-white/80 border border-white text-xs font-semibold text-slate-700 hover:bg-white transition">
             복사
           </button>
         </div>
@@ -170,55 +257,55 @@
     </section>
 
     <!-- Main Active Countdown Card -->
-    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6">
+    <section class="glass-card rounded-3xl p-5 sm:p-7">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div class="flex items-center gap-2">
-          <span id="timerStateBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600">
+          <span id="timerStateBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-white/75 text-slate-600 border border-white">
             일정 없음
           </span>
-          <span id="activeTimeRangeLabel" class="text-xs font-medium text-slate-500 tabular-nums"></span>
+          <span id="activeTimeRangeLabel" class="text-xs font-semibold text-slate-600 tabular-nums"></span>
         </div>
-        <span id="currentClockLabel" class="text-xs font-semibold text-slate-500 tabular-nums">현재 시각 --:--:--</span>
+        <span id="currentClockLabel" class="text-xs font-semibold text-slate-600 tabular-nums bg-white/50 px-2.5 py-1 rounded-xl border border-white/70">현재 시각 --:--:--</span>
       </div>
 
       <!-- Current Task & Countdown Display -->
-      <div class="text-center py-3 sm:py-4">
+      <div class="text-center py-3 sm:py-5">
         <p id="activeTaskTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate px-2">
           아래에서 공부 일정을 추가해 주세요
         </p>
-        <div id="countdownDisplay" class="text-5xl sm:text-6xl font-extrabold tracking-tight text-slate-900 tabular-nums my-3">
+        <div id="countdownDisplay" class="text-5xl sm:text-6xl font-black tracking-tight text-slate-900 tabular-nums my-3 drop-shadow-sm">
           00:00:00
         </div>
-        <div class="flex items-center justify-center gap-3 text-xs text-slate-500">
-          <span id="nextTaskPreview" class="truncate max-w-[75%]">다음 일정: 없음</span>
+        <div class="flex items-center justify-center gap-3 text-xs text-slate-600">
+          <span id="nextTaskPreview" class="truncate max-w-[75%] font-medium">다음 일정: 없음</span>
           <span>•</span>
-          <span id="progressPercent" class="font-semibold text-primary tabular-nums">0%</span>
+          <span id="progressPercent" class="font-bold text-indigo-600 tabular-nums">0%</span>
         </div>
       </div>
 
-      <!-- Flat Linear Progress Bar -->
-      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-5">
-        <div id="progressBar" class="h-full bg-primary rounded-full transition-all duration-300" style="width: 0%"></div>
+      <!-- Glass Progress Bar -->
+      <div class="w-full h-2.5 bg-white/65 border border-white/80 rounded-full overflow-hidden mb-5 p-0.5">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-600 via-blue-500 to-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
       </div>
 
       <!-- Scheduled Wait Mode & Screen Wake Lock Toggles -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
-        <div class="flex items-center justify-between bg-surface border border-border rounded-xl px-3.5 py-2.5">
+        <div class="glass-sub flex items-center justify-between rounded-2xl px-3.5 py-2.5">
           <div class="min-w-0 pr-2">
-            <span class="text-xs font-semibold text-slate-800 block">예약 시작 대기</span>
+            <span class="text-xs font-bold text-slate-800 block">예약 시작 대기</span>
             <span class="text-[11px] text-slate-500 block truncate">시작 시각 정각까지 대기 후 자동 시작</span>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
             <input type="checkbox" id="waitStartToggle" class="sr-only peer" checked />
-            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+            <div class="w-9 h-5 bg-slate-300/80 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
           </label>
         </div>
 
-        <div class="flex items-center justify-between bg-surface border border-border rounded-xl px-3.5 py-2.5">
+        <div class="glass-sub flex items-center justify-between rounded-2xl px-3.5 py-2.5">
           <div class="min-w-0 pr-2">
             <div class="flex items-center gap-1.5">
-              <span class="text-xs font-semibold text-slate-800">화면 꺼짐 방지</span>
-              <span id="wakeLockStatusBadge" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-border">
+              <span class="text-xs font-bold text-slate-800">화면 꺼짐 방지</span>
+              <span id="wakeLockStatusBadge" class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/80 text-slate-600 border border-white">
                 대기 중
               </span>
             </div>
@@ -226,136 +313,117 @@
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
             <input type="checkbox" id="wakeLockToggle" class="sr-only peer" checked />
-            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+            <div class="w-9 h-5 bg-slate-300/80 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
           </label>
         </div>
       </div>
 
       <!-- Primary & Secondary Controls -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-        <button id="startSyncBtn" type="button" class="col-span-2 sm:col-span-2 py-3 px-4 rounded-xl bg-primary text-white text-xs sm:text-sm font-bold hover:bg-primaryHover transition flex items-center justify-center gap-1.5">
+        <button id="startSyncBtn" type="button" class="col-span-2 sm:col-span-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-1.5">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
             <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
           </svg>
           <span>시작 / 서버 예약</span>
         </button>
 
-        <button id="pauseResumeBtn" type="button" class="py-3 px-3 rounded-xl bg-surface border border-border text-slate-800 text-xs font-semibold hover:bg-slate-100 transition">
+        <button id="pauseResumeBtn" type="button" class="py-3 px-3 rounded-2xl bg-white/75 hover:bg-white border border-white text-slate-800 text-xs font-bold transition">
           일시정지
         </button>
 
-        <button id="skipNextBtn" type="button" class="py-3 px-3 rounded-xl bg-surface border border-border text-slate-800 text-xs font-semibold hover:bg-slate-100 transition">
+        <button id="skipNextBtn" type="button" class="py-3 px-3 rounded-2xl bg-white/75 hover:bg-white border border-white text-slate-800 text-xs font-bold transition">
           다음 일정
         </button>
 
-        <button id="testAlertBtn" type="button" class="col-span-2 sm:col-span-1 py-3 px-3 rounded-xl bg-primarySoft border border-primaryBorder text-primary text-xs font-semibold hover:bg-blue-100 transition">
+        <button id="testAlertBtn" type="button" class="col-span-2 sm:col-span-1 py-3 px-3 rounded-2xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-300/50 text-indigo-700 text-xs font-bold transition">
           알림·소리 테스트
         </button>
       </div>
     </section>
 
-    <!-- Add Study Block Form with Rotary Drum Wheel Pickers -->
-    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between">
+    <!-- Add Study Block Form (Native OS Time Wheel Pickers) -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-base font-bold text-slate-900">새 공부 일정 추가</h2>
-        <span class="text-xs text-slate-500">휠을 위아래로 돌리거나 클릭해 선택하세요</span>
+        <span class="text-xs text-slate-500">시간 칸을 누르면 기기 기본 시간 휠이 열립니다</span>
       </div>
 
       <!-- Task Name Input -->
       <div>
         <label for="taskTitleInput" class="block text-xs font-semibold text-slate-700 mb-1.5">할 일</label>
-        <input id="taskTitleInput" type="text" placeholder="예: 수학 기출문제 1회분 풀기, 영단어 암기" class="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition" />
+        <input id="taskTitleInput" type="text" placeholder="예: 수학 (라이트쎈), 영단어 암기, 물리학 역학 문제풀이" class="glass-input w-full rounded-2xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400" />
       </div>
 
-      <!-- Two Rotary Wheel Picker Groups: Start Time & Duration -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Native <input type="time"> Pickers -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
 
-        <!-- 1. Start Time Rotary Wheel Picker (00시 00분) -->
-        <div class="bg-surface border border-border rounded-2xl p-3.5 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2.5">
-            <div>
-              <span class="text-xs font-bold text-slate-800 block">공부 시작 시간</span>
-              <span id="startTimeSummary" class="text-xs font-bold text-primary tabular-nums">09시 00분</span>
-            </div>
-            <button id="setNowTimeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-700 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">
+        <!-- 1. Start Time Picker -->
+        <div class="glass-sub rounded-2xl p-3.5 space-y-2 min-w-0 overflow-hidden">
+          <div class="flex items-center justify-between gap-2">
+            <label for="startTimeInput" class="text-xs font-bold text-slate-800">공부 시작 시간</label>
+            <button id="setNowTimeBtn" type="button" class="px-2.5 py-1 rounded-xl bg-white/85 hover:bg-white border border-white text-[11px] font-semibold text-indigo-700 transition shrink-0">
               현재 시각
             </button>
           </div>
-
-          <!-- Dual Drum Container (114px height = 3 rows * 38px) -->
-          <div class="relative h-[114px] bg-white border border-border rounded-xl overflow-hidden flex items-center justify-center">
-            <!-- Center Active Selection Band -->
-            <div class="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-[38px] rounded-lg bg-primarySoft border border-primaryBorder z-0"></div>
-            <!-- Top & Bottom Gradient Masks -->
-            <div class="pointer-events-none absolute inset-x-0 top-0 h-[36px] wheel-mask-top z-20"></div>
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[36px] wheel-mask-bottom z-20"></div>
-
-            <!-- Start Hour Drum (00 ~ 23) -->
-            <div id="startHourWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="시작 시 선택"></div>
-
-            <div class="relative z-10 text-slate-300 font-bold select-none">:</div>
-
-            <!-- Start Minute Drum (00 ~ 59) -->
-            <div id="startMinuteWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="시작 분 선택"></div>
-          </div>
+          <input id="startTimeInput" type="time" step="60" value="09:00" class="glass-input block w-full max-w-full min-w-0 rounded-xl px-3 py-2 text-base font-bold text-slate-900 tabular-nums" />
+          <p class="text-[11px] text-slate-500">일정을 추가하면 종료 시각이 다음 시작 시간으로 자동 입력됩니다.</p>
         </div>
 
-        <!-- 2. Duration Rotary Wheel Picker (m시간 n분) -->
-        <div class="bg-surface border border-border rounded-2xl p-3.5 flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-2.5">
-            <div>
-              <span class="text-xs font-bold text-slate-800 block">진행 시간 (m시간 n분)</span>
-              <span id="durationSummary" class="text-xs font-bold text-primary tabular-nums">0시간 50분</span>
-            </div>
-            <span id="calculatedEndTimePreview" class="text-[11px] font-medium text-slate-500 tabular-nums">종료 09:50</span>
+        <!-- 2. Duration Picker (HH = m시간, MM = n분) -->
+        <div class="glass-sub rounded-2xl p-3.5 space-y-2 min-w-0 overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <label for="durationTimeInput" class="text-xs font-bold text-slate-800">진행 시간 (m시간 n분)</label>
+            <span id="durationLivePreview" class="text-[11px] font-bold text-indigo-700 tabular-nums">0시간 50분 · 종료 09:50</span>
           </div>
+          <input id="durationTimeInput" type="time" step="60" value="00:50" class="glass-input block w-full max-w-full min-w-0 rounded-xl px-3 py-2 text-base font-bold text-slate-900 tabular-nums" />
 
-          <!-- Dual Drum Container (114px height = 3 rows * 38px) -->
-          <div class="relative h-[114px] bg-white border border-border rounded-xl overflow-hidden flex items-center justify-center">
-            <!-- Center Active Selection Band -->
-            <div class="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-[38px] rounded-lg bg-primarySoft border border-primaryBorder z-0"></div>
-            <!-- Top & Bottom Gradient Masks -->
-            <div class="pointer-events-none absolute inset-x-0 top-0 h-[36px] wheel-mask-top z-20"></div>
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[36px] wheel-mask-bottom z-20"></div>
-
-            <!-- Duration Hours Drum (0 ~ 12) -->
-            <div id="durHourWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="진행 시간 선택"></div>
-
-            <div class="relative z-10 text-slate-300 font-bold select-none">•</div>
-
-            <!-- Duration Minutes Drum (0 ~ 59) -->
-            <div id="durMinuteWheel" class="wheel-scroller relative z-10 w-1/2 h-full overflow-y-auto text-center cursor-grab active:cursor-grabbing" aria-label="진행 분 선택"></div>
-          </div>
-
-          <!-- Quick Preset Chips that smoothly spin the duration wheels -->
-          <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-            <button type="button" data-dur-h="0" data-dur-m="25" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">25분</button>
-            <button type="button" data-dur-h="0" data-dur-m="45" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">45분</button>
-            <button type="button" data-dur-h="0" data-dur-m="50" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">50분</button>
-            <button type="button" data-dur-h="1" data-dur-m="0" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">1시간</button>
-            <button type="button" data-dur-h="1" data-dur-m="30" class="dur-preset-chip px-2.5 py-1 rounded-lg bg-white border border-border text-[11px] font-semibold text-slate-600 hover:bg-primarySoft hover:text-primary hover:border-primaryBorder transition">1시간 30분</button>
+          <!-- Quick Preset Chips -->
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <button type="button" data-dur-val="00:25" class="dur-preset-chip px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">25분</button>
+            <button type="button" data-dur-val="00:45" class="dur-preset-chip px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">45분</button>
+            <button type="button" data-dur-val="00:50" class="dur-preset-chip px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">50분</button>
+            <button type="button" data-dur-val="01:00" class="dur-preset-chip px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">1시간</button>
+            <button type="button" data-dur-val="01:30" class="dur-preset-chip px-2.5 py-1 rounded-xl bg-white/80 hover:bg-white border border-white text-[11px] font-semibold text-slate-700 hover:text-indigo-700 transition">1시간 30분</button>
           </div>
         </div>
       </div>
 
-      <button id="addTaskBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition flex items-center justify-center gap-2">
+      <button id="addTaskBtn" type="button" class="w-full py-3 px-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 text-white text-sm font-bold shadow-md shadow-slate-900/15 transition flex items-center justify-center gap-2">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
         </svg>
-        <span style=>일정 추가</span>
+        <span>일정 추가 (종료 시각으로 다음 시작 자동 연결)</span>
       </button>
     </section>
 
     <!-- Study Schedule Queue List -->
-    <section class="bg-card border border-border rounded-2xl p-5 sm:p-6">
-      <div class="flex items-center justify-between mb-4">
+    <section class="glass-card rounded-3xl p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 mb-4">
         <div class="flex items-center gap-2">
           <h2 class="text-base font-bold text-slate-900">공부 일정 목록</h2>
-          <span id="scheduleCountBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-primarySoft text-primary border border-primaryBorder tabular-nums">0개</span>
+          <span id="scheduleCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-700 border border-indigo-300/50 tabular-nums">0개</span>
         </div>
-        <button id="resetAllBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition">
-          전체 초기화
-        </button>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="copyAllScheduleBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-white text-xs font-semibold text-slate-700 hover:text-indigo-700 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            </svg>
+            <span>전체 복사</span>
+          </button>
+
+          <button id="openPasteModalBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-white text-xs font-semibold text-indigo-700 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span>붙여넣기</span>
+          </button>
+
+          <button id="resetAllBtn" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2.5 py-1.5 rounded-xl hover:bg-rose-500/10 transition">
+            전체 초기화
+          </button>
+        </div>
       </div>
 
       <div id="scheduleListContainer" class="space-y-2.5">
@@ -385,12 +453,12 @@
     const DEFAULT_VAPID_KEY = "";
 
     // LocalStorage Keys
-    const STORAGE_SCHEDULE_KEY = 'study_timer_wheel_schedule_v3';
-    const STORAGE_SOUND_KEY = 'study_timer_wheel_sound_v3';
-    const STORAGE_WAKELOCK_KEY = 'study_timer_wheel_wakelock_v3';
-    const STORAGE_FB_CONFIG_KEY = 'study_timer_wheel_fb_config_v3';
-    const STORAGE_VAPID_KEY = 'study_timer_wheel_vapid_v3';
-    const STORAGE_FCM_TOKEN_KEY = 'study_timer_wheel_fcm_token_v3';
+    const STORAGE_SCHEDULE_KEY = 'study_timer_glass_schedule_v4';
+    const STORAGE_SOUND_KEY = 'study_timer_glass_sound_v4';
+    const STORAGE_WAKELOCK_KEY = 'study_timer_glass_wakelock_v4';
+    const STORAGE_FB_CONFIG_KEY = 'study_timer_glass_fb_config_v4';
+    const STORAGE_VAPID_KEY = 'study_timer_glass_vapid_v4';
+    const STORAGE_FCM_TOKEN_KEY = 'study_timer_glass_fcm_token_v4';
 
     // Firebase Runtime Instances
     let activeFirebaseConfig = { ...DEFAULT_FIREBASE_CONFIG };
@@ -403,6 +471,7 @@
 
     // Timer & Schedule State
     let tasks = [];
+    let editingTaskId = null;
     let isEngineRunning = false;
     let waitStartMode = true;
     let wakeLockEnabled = true;
@@ -410,12 +479,6 @@
     let soundEnabled = true;
     let toastTimeout = null;
     let audioCtx = null;
-
-    // Wheel Picker State
-    let selectedStartHour = 9;
-    let selectedStartMinute = 0;
-    let selectedDurHour = 0;
-    let selectedDurMinute = 50;
 
     // DOM References
     const toastBanner = document.getElementById('toastBanner');
@@ -456,17 +519,31 @@
     const testAlertBtn = document.getElementById('testAlertBtn');
 
     const taskTitleInput = document.getElementById('taskTitleInput');
+    const startTimeInput = document.getElementById('startTimeInput');
     const setNowTimeBtn = document.getElementById('setNowTimeBtn');
-    const startTimeSummary = document.getElementById('startTimeSummary');
-    const durationSummary = document.getElementById('durationSummary');
-    const calculatedEndTimePreview = document.getElementById('calculatedEndTimePreview');
+    const durationTimeInput = document.getElementById('durationTimeInput');
+    const durationLivePreview = document.getElementById('durationLivePreview');
     const addTaskBtn = document.getElementById('addTaskBtn');
+
     const scheduleCountBadge = document.getElementById('scheduleCountBadge');
-    const scheduleListContainer = document.getElementById('scheduleListContainer');
+    const copyAllScheduleBtn = document.getElementById('copyAllScheduleBtn');
+    const openPasteModalBtn = document.getElementById('openPasteModalBtn');
     const resetAllBtn = document.getElementById('resetAllBtn');
+    const scheduleListContainer = document.getElementById('scheduleListContainer');
+
+    // Paste Modal DOM References
+    const pasteModalBackdrop = document.getElementById('pasteModalBackdrop');
+    const closePasteModalBtn = document.getElementById('closePasteModalBtn');
+    const fillPasteSampleBtn = document.getElementById('fillPasteSampleBtn');
+    const readClipboardBtn = document.getElementById('readClipboardBtn');
+    const pasteScheduleTextarea = document.getElementById('pasteScheduleTextarea');
+    const parsedCountBadge = document.getElementById('parsedCountBadge');
+    const parsedPreviewList = document.getElementById('parsedPreviewList');
+    const appendParsedBtn = document.getElementById('appendParsedBtn');
+    const overwriteParsedBtn = document.getElementById('overwriteParsedBtn');
 
     // ============================================================================
-    // 2. Utility & Formatting Helpers
+    // 2. Utility & Time Conversion Helpers
     // ============================================================================
     function showToast(msg) {
       toastMessage.textContent = msg;
@@ -499,19 +576,33 @@
       return `${m}분`;
     }
 
-    function computeEndClock(startH, startM, durH, durM) {
-      const totalStartMin = startH * 60 + startM;
-      const totalEndMin = (totalStartMin + durH * 60 + durM) % (24 * 60);
-      return {
-        hour: Math.floor(totalEndMin / 60),
-        minute: totalEndMin % 60
-      };
+    function secondsToDurationHHMM(totalSec) {
+      const clampedSec = Math.min(23 * 3600 + 59 * 60, Math.max(60, totalSec));
+      const h = Math.floor(clampedSec / 3600);
+      const m = Math.floor((clampedSec % 3600) / 60);
+      return `${pad2(h)}:${pad2(m)}`;
+    }
+
+    function parseDurationHHMMToSec(hhmmStr) {
+      if (!hhmmStr || !hhmmStr.includes(':')) return 0;
+      const [hStr, mStr] = hhmmStr.split(':');
+      const h = Number(hStr) || 0;
+      const m = Number(mStr) || 0;
+      return h * 3600 + m * 60;
+    }
+
+    function computeEndTimeStr(startHHMM, durationSec) {
+      const [hStr, mStr] = (startHHMM || '09:00').split(':');
+      const startTotalMin = (Number(hStr) || 0) * 60 + (Number(mStr) || 0);
+      const durMin = Math.round(durationSec / 60);
+      const endTotalMin = (startTotalMin + durMin) % (24 * 60);
+      return `${pad2(Math.floor(endTotalMin / 60))}:${pad2(endTotalMin % 60)}`;
     }
 
     function parseHHMMToTodayMs(hhmmStr) {
       const [hStr, mStr] = hhmmStr.split(':');
       const now = new Date();
-      const target = new Date(
+      return new Date(
         now.getFullYear(),
         now.getMonth(),
         now.getDate(),
@@ -519,8 +610,7 @@
         Number(mStr),
         0,
         0
-      );
-      return target.getTime();
+      ).getTime();
     }
 
     function escapeHtml(str) {
@@ -531,202 +621,157 @@
         .replace(/"/g, '&quot;');
     }
 
+    function copyTextToClipboard(text) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      const success = document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      return success;
+    }
+
+    function updateAddFormPreview() {
+      const startStr = startTimeInput.value || '09:00';
+      const durSec = parseDurationHHMMToSec(durationTimeInput.value || '00:50');
+      const endStr = computeEndTimeStr(startStr, durSec);
+      durationLivePreview.textContent = `${formatDurationKo(durSec)} · 종료 ${endStr}`;
+    }
+
     // ============================================================================
-    // 3. Rotary Drum / Wheel Picker Component (Touch, Wheel, Click & Mouse Drag)
+    // 3. Standard Text Format Export & Flexible Parser (Copy / Paste)
     // ============================================================================
-    const WHEEL_ROW_HEIGHT = 38;
+    function serializeScheduleToText(taskList) {
+      return taskList
+        .map(t => `[${t.startTimeStr}] ${t.title} | ${formatDurationKo(t.durationSec)}`)
+        .join('\n');
+    }
 
-    function createRotaryWheel({ containerId, min, max, padZero, suffix, initialValue, onChange }) {
-      const container = document.getElementById(containerId);
-      const count = max - min + 1;
-      let currentVal = Math.min(max, Math.max(min, initialValue));
-      let scrollTimer = null;
+    function parseDurationTextToSec(rawDur) {
+      if (!rawDur) return 0;
+      const cleaned = rawDur.trim();
 
-      // Top spacer (1 row = 38px) so index 0 centers in the middle slot
-      const topSpacer = document.createElement('div');
-      topSpacer.style.height = `${WHEEL_ROW_HEIGHT}px`;
-      container.appendChild(topSpacer);
-
-      const itemEls = [];
-      for (let i = 0; i < count; i++) {
-        const val = min + i;
-        const item = document.createElement('div');
-        item.className = 'wheel-item flex items-center justify-center text-sm sm:text-base tabular-nums cursor-pointer inactive';
-        item.dataset.index = String(i);
-        item.dataset.value = String(val);
-        const labelVal = padZero ? pad2(val) : String(val);
-        item.innerHTML = `<span>${labelVal}</span><span class="text-xs ml-0.5 font-medium opacity-80">${suffix}</span>`;
-
-        // Click-to-select on adjacent items
-        item.addEventListener('click', () => {
-          if (container.dataset.justDragged === 'true') return;
-          setValue(val, true);
-        });
-
-        container.appendChild(item);
-        itemEls.push(item);
+      // Match "1시간 20분", "1시간", "50분"
+      const hourMatch = cleaned.match(/(\d+)\s*시간/);
+      const minMatch = cleaned.match(/(\d+)\s*분/);
+      if (hourMatch || minMatch) {
+        const h = hourMatch ? Number(hourMatch[1]) : 0;
+        const m = minMatch ? Number(minMatch[1]) : 0;
+        return h * 3600 + m * 60;
       }
 
-      // Bottom spacer (1 row = 38px) so last index centers in the middle slot
-      const bottomSpacer = document.createElement('div');
-      bottomSpacer.style.height = `${WHEEL_ROW_HEIGHT}px`;
-      container.appendChild(bottomSpacer);
+      // Match "01:20" format
+      const colonMatch = cleaned.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (colonMatch) {
+        return Number(colonMatch[1]) * 3600 + Number(colonMatch[2]) * 60;
+      }
 
-      function highlightIndex(idx) {
-        for (let i = 0; i < itemEls.length; i++) {
-          if (i === idx) {
-            itemEls[i].classList.add('active');
-            itemEls[i].classList.remove('inactive');
-          } else {
-            itemEls[i].classList.add('inactive');
-            itemEls[i].classList.remove('active');
+      // Pure number defaults to minutes (e.g. "50")
+      const numOnly = cleaned.match(/^(\d+)$/);
+      if (numOnly) {
+        return Number(numOnly[1]) * 60;
+      }
+
+      return 0;
+    }
+
+    function parseScheduleText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsedItems = [];
+
+      // Default start cursor for omitted start times
+      let fallbackStartStr = startTimeInput.value || '09:00';
+      if (tasks.length > 0) {
+        fallbackStartStr = tasks[tasks.length - 1].endTimeStr;
+      }
+
+      for (const line of lines) {
+        // Strip leading bullets like "- ", "* ", "• ", "1. ", "1) "
+        let working = line.replace(/^([-*•]|\d+[.)])\s*/, '').trim();
+        if (!working) continue;
+
+        let explicitStartStr = null;
+
+        // Pattern A: "[09:00] ..."
+        const bracketTimeMatch = working.match(/^\[(\d{1,2}:\d{2})\]\s*(.+)$/);
+        if (bracketTimeMatch) {
+          const [hh, mm] = bracketTimeMatch[1].split(':');
+          explicitStartStr = `${pad2(Number(hh))}:${pad2(Number(mm))}`;
+          working = bracketTimeMatch[2].trim();
+        } else {
+          // Pattern B: "09:00 - ..." or "09:00 ~ ..." or "09:00 ..."
+          const plainTimeMatch = working.match(/^(\d{1,2}:\d{2})\s*(?:[-~–—]\s*|\s+)(.+)$/);
+          if (plainTimeMatch) {
+            const [hh, mm] = plainTimeMatch[1].split(':');
+            explicitStartStr = `${pad2(Number(hh))}:${pad2(Number(mm))}`;
+            working = plainTimeMatch[2].trim();
           }
         }
-      }
 
-      function syncFromScroll() {
-        const rawIdx = Math.round(container.scrollTop / WHEEL_ROW_HEIGHT);
-        const clampedIdx = Math.min(count - 1, Math.max(0, rawIdx));
-        highlightIndex(clampedIdx);
-        const newVal = min + clampedIdx;
-        if (newVal !== currentVal) {
-          currentVal = newVal;
-          onChange(currentVal);
+        let title = '';
+        let durationSec = 0;
+
+        // Split by "|" if present: "할 일 | 1시간 20분"
+        if (working.includes('|')) {
+          const parts = working.split('|');
+          const durPart = parts.pop().trim();
+          title = parts.join('|').trim();
+          durationSec = parseDurationTextToSec(durPart);
+        } else {
+          // Check trailing parentheses duration: "할 일 (50분)" or "할 일 (1시간 20분)"
+          const parenDurMatch = working.match(/^(.+?)\s*\(([^()]*?(?:시간|분|\d{1,2}:\d{2})[^()]*?)\)\s*$/);
+          if (parenDurMatch) {
+            title = parenDurMatch[1].trim();
+            durationSec = parseDurationTextToSec(parenDurMatch[2]);
+          } else {
+            // Check trailing duration separated by dash/whitespace: "할 일 - 50분"
+            const dashDurMatch = working.match(/^(.+?)\s*[-–—]\s*(\d+\s*시간(?:\s*\d+\s*분)?|\d+\s*분)\s*$/);
+            if (dashDurMatch) {
+              title = dashDurMatch[1].trim();
+              durationSec = parseDurationTextToSec(dashDurMatch[2]);
+            }
+          }
         }
+
+        if (!title || durationSec <= 0) continue;
+
+        const startTimeStr = explicitStartStr || fallbackStartStr;
+        const endTimeStr = computeEndTimeStr(startTimeStr, durationSec);
+        fallbackStartStr = endTimeStr;
+
+        parsedItems.push({
+          title,
+          startTimeStr,
+          endTimeStr,
+          durationSec
+        });
       }
 
-      container.addEventListener('scroll', () => {
-        syncFromScroll();
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(() => {
-          syncFromScroll();
-        }, 90);
-      }, { passive: true });
-
-      // Desktop Click-and-Drag Scrolling Support
-      let isDragging = false;
-      let startY = 0;
-      let startScrollTop = 0;
-      let movedDistance = 0;
-
-      container.addEventListener('mousedown', (e) => {
-        isDragging = true;
-        movedDistance = 0;
-        startY = e.clientY;
-        startScrollTop = container.scrollTop;
-        container.style.scrollSnapType = 'none';
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        const deltaY = e.clientY - startY;
-        movedDistance = Math.abs(deltaY);
-        container.scrollTop = startScrollTop - deltaY;
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!isDragging) return;
-        isDragging = false;
-        container.style.scrollSnapType = 'y mandatory';
-        if (movedDistance > 5) {
-          container.dataset.justDragged = 'true';
-          setTimeout(() => {
-            container.dataset.justDragged = 'false';
-          }, 80);
-        }
-        const snappedIdx = Math.min(count - 1, Math.max(0, Math.round(container.scrollTop / WHEEL_ROW_HEIGHT)));
-        container.scrollTo({
-          top: snappedIdx * WHEEL_ROW_HEIGHT,
-          behavior: 'smooth'
-        });
-      });
-
-      function setValue(val, smooth = true) {
-        const clampedVal = Math.min(max, Math.max(min, val));
-        const idx = clampedVal - min;
-        currentVal = clampedVal;
-        highlightIndex(idx);
-        container.scrollTo({
-          top: idx * WHEEL_ROW_HEIGHT,
-          behavior: smooth ? 'smooth' : 'auto'
-        });
-        onChange(currentVal);
-      }
-
-      // Initialize position without animation
-      setValue(currentVal, false);
-
-      return {
-        getValue: () => currentVal,
-        setValue
-      };
+      return parsedItems;
     }
 
-    function updateWheelSummaries() {
-      startTimeSummary.textContent = `${pad2(selectedStartHour)}시 ${pad2(selectedStartMinute)}분`;
-      durationSummary.textContent = `${selectedDurHour}시간 ${selectedDurMinute}분`;
-      const endClock = computeEndClock(selectedStartHour, selectedStartMinute, selectedDurHour, selectedDurMinute);
-      calculatedEndTimePreview.textContent = `종료 ${pad2(endClock.hour)}:${pad2(endClock.minute)}`;
+    function updatePastePreview() {
+      const items = parseScheduleText(pasteScheduleTextarea.value);
+      parsedCountBadge.textContent = `${items.length}개 인식됨`;
+
+      if (items.length === 0) {
+        parsedPreviewList.innerHTML = `<p class="text-xs text-slate-400 py-2 text-center">텍스트를 입력하면 인식된 일정과 종료 시각이 여기에 표시됩니다.</p>`;
+        return;
+      }
+
+      parsedPreviewList.innerHTML = items.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white/75 rounded-xl px-3 py-2 border border-white text-xs">
+          <div class="min-w-0 flex-1 flex items-center gap-2">
+            <span class="font-bold text-slate-400 tabular-nums">#${idx + 1}</span>
+            <span class="font-semibold text-indigo-700 tabular-nums shrink-0">${item.startTimeStr}~${item.endTimeStr}</span>
+            <span class="font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
+          </div>
+          <span class="font-semibold text-slate-600 tabular-nums shrink-0">${formatDurationKo(item.durationSec)}</span>
+        </div>
+      `).join('');
     }
-
-    // Initialize the 4 Rotary Wheels
-    const nowInit = new Date();
-    selectedStartHour = nowInit.getHours();
-    selectedStartMinute = nowInit.getMinutes();
-
-    const startHourWheel = createRotaryWheel({
-      containerId: 'startHourWheel',
-      min: 0,
-      max: 23,
-      padZero: true,
-      suffix: '시',
-      initialValue: selectedStartHour,
-      onChange: (val) => {
-        selectedStartHour = val;
-        updateWheelSummaries();
-      }
-    });
-
-    const startMinuteWheel = createRotaryWheel({
-      containerId: 'startMinuteWheel',
-      min: 0,
-      max: 59,
-      padZero: true,
-      suffix: '분',
-      initialValue: selectedStartMinute,
-      onChange: (val) => {
-        selectedStartMinute = val;
-        updateWheelSummaries();
-      }
-    });
-
-    const durHourWheel = createRotaryWheel({
-      containerId: 'durHourWheel',
-      min: 0,
-      max: 12,
-      padZero: false,
-      suffix: '시간',
-      initialValue: selectedDurHour,
-      onChange: (val) => {
-        selectedDurHour = val;
-        updateWheelSummaries();
-      }
-    });
-
-    const durMinuteWheel = createRotaryWheel({
-      containerId: 'durMinuteWheel',
-      min: 0,
-      max: 59,
-      padZero: false,
-      suffix: '분',
-      initialValue: selectedDurMinute,
-      onChange: (val) => {
-        selectedDurMinute = val;
-        updateWheelSummaries();
-      }
-    });
-
-    updateWheelSummaries();
 
     // ============================================================================
     // 4. Web Audio Chime & Browser Notification
@@ -740,7 +785,7 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
 
         const now = audioCtx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+        const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -803,19 +848,19 @@
       if (!isWakeLockSupported()) {
         wakeLockToggle.checked = false;
         wakeLockToggle.disabled = true;
-        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 border border-border';
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/70 text-slate-500 border border-white';
         wakeLockStatusBadge.textContent = '미지원 브라우저';
         return;
       }
 
       if (!wakeLockEnabled) {
-        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-border';
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-white/70 text-slate-600 border border-white';
         wakeLockStatusBadge.textContent = '꺼짐';
       } else if (wakeLockSentinel && !wakeLockSentinel.released) {
-        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-300/60';
         wakeLockStatusBadge.textContent = '화면 유지 활성';
       } else {
-        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        wakeLockStatusBadge.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-300/60';
         wakeLockStatusBadge.textContent = '대기 중';
       }
     }
@@ -895,11 +940,11 @@
     function updateFirebaseStatusUI() {
       if (isFirebaseReady) {
         fbHeaderDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        fbStatusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        fbStatusBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-700 border border-emerald-300/60';
         fbStatusBadge.textContent = `연동됨 (${activeFirebaseConfig.projectId})`;
       } else {
-        fbHeaderDot.className = 'w-2 h-2 rounded-full bg-slate-300';
-        fbStatusBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+        fbHeaderDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        fbStatusBadge.className = 'px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/70 text-slate-600 border border-white';
         fbStatusBadge.textContent = '로컬 모드 (미연동)';
       }
 
@@ -1075,7 +1120,6 @@ self.addEventListener('notificationclick', (event) => {
           const endMs = startMs + task.durationSec * 1000;
           cursorMs = endMs;
 
-          // Cancel previous Firestore reservation if re-scheduling
           if (task.firestoreDocId) {
             await updateFirestoreTaskStatus(task.firestoreDocId, 'cancelled');
           }
@@ -1189,6 +1233,7 @@ self.addEventListener('notificationclick', (event) => {
     async function completeActiveTask(task, skipped = false) {
       task.status = 'completed';
       task.startedAtMs = null;
+      if (editingTaskId === task.id) editingTaskId = null;
 
       if (task.firestoreDocId) {
         await updateFirestoreTaskStatus(task.firestoreDocId, skipped ? 'cancelled' : 'completed');
@@ -1225,7 +1270,7 @@ self.addEventListener('notificationclick', (event) => {
           saveLocalState();
         }
         syncWakeLockState();
-        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600';
+        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-white/75 text-slate-600 border border-white';
         timerStateBadge.textContent = tasks.length > 0 ? '모든 일정 완료' : '일정 없음';
         activeTimeRangeLabel.textContent = '';
         activeTaskTitle.textContent = tasks.length > 0 ? '오늘 계획한 모든 공부를 마쳤습니다!' : '아래에서 공부 일정을 추가해 주세요';
@@ -1245,7 +1290,7 @@ self.addEventListener('notificationclick', (event) => {
       // Case 2: Paused / Not Started Yet
       if (!isEngineRunning) {
         syncWakeLockState();
-        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        timerStateBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-800 border border-amber-300/60';
         timerStateBadge.textContent = '대기 / 일시정지';
         countdownDisplay.textContent = formatCountdown(activeTask.durationSec * 1000);
         progressPercent.textContent = '0%';
@@ -1266,7 +1311,7 @@ self.addEventListener('notificationclick', (event) => {
           }
           syncWakeLockState();
           const waitRemainingMs = scheduledStartMs - nowMs;
-          timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+          timerStateBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-indigo-500/15 text-indigo-700 border border-indigo-300/60';
           timerStateBadge.textContent = `${activeTask.startTimeStr} 시작 대기 중`;
           countdownDisplay.textContent = `-${formatCountdown(waitRemainingMs)}`;
           progressPercent.textContent = '대기';
@@ -1296,7 +1341,7 @@ self.addEventListener('notificationclick', (event) => {
         return;
       }
 
-      timerStateBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-primarySoft text-primary border border-primaryBorder';
+      timerStateBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold bg-blue-500/15 text-blue-700 border border-blue-300/60';
       timerStateBadge.textContent = '공부 진행 중';
       countdownDisplay.textContent = formatCountdown(remainingMs);
 
@@ -1306,42 +1351,89 @@ self.addEventListener('notificationclick', (event) => {
     }
 
     // ============================================================================
-    // 9. Render Study Schedule Queue List
+    // 9. Render Study Schedule List (With Inline Editing & Cascade Shift)
     // ============================================================================
     function renderScheduleList() {
       scheduleCountBadge.textContent = `${tasks.length}개`;
 
       if (tasks.length === 0) {
         scheduleListContainer.innerHTML = `
-          <div class="text-center py-8 px-4 rounded-xl border border-dashed border-border bg-surface/60">
-            <p class="text-xs sm:text-sm font-medium text-slate-500">아직 등록된 공부 일정이 없습니다.</p>
-            <p class="text-xs text-slate-400 mt-1">위에서 휠을 돌려 시작 시간과 진행 시간을 맞춘 뒤 일정을 추가해 보세요.</p>
+          <div class="text-center py-9 px-4 rounded-2xl border border-dashed border-white/80 bg-white/35">
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">아직 등록된 공부 일정이 없습니다.</p>
+            <p class="text-xs text-slate-500 mt-1">위에서 일정을 추가하거나 상단의 <strong>붙여넣기</strong> 버튼으로 시간표를 한 번에 불러오세요.</p>
           </div>
         `;
         return;
       }
 
       scheduleListContainer.innerHTML = tasks.map((task, idx) => {
-        let statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">대기 중</span>`;
-        let cardBorder = 'border-border bg-surface/50';
+        // Inline Edit Mode Card
+        if (editingTaskId === task.id) {
+          const editDurVal = secondsToDurationHHMM(task.durationSec);
+          return `
+            <div class="glass-sub p-4 rounded-2xl border-2 border-indigo-400/70 space-y-3 shadow-md">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-indigo-700">#${idx + 1} 일정 수정</span>
+                <span class="text-[11px] font-medium text-slate-500">수정 후 저장하면 타이머와 연동됩니다</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <div class="sm:col-span-3 min-w-0">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">시작 시간</label>
+                  <input type="time" step="60" value="${task.startTimeStr}" data-edit-start="${task.id}" class="glass-input block w-full max-w-full min-w-0 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-900 tabular-nums" />
+                </div>
+
+                <div class="sm:col-span-6 min-w-0">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">할 일</label>
+                  <input type="text" value="${escapeHtml(task.title)}" data-edit-title="${task.id}" class="glass-input w-full min-w-0 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-900" />
+                </div>
+
+                <div class="sm:col-span-3 min-w-0">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">진행 시간</label>
+                  <input type="time" step="60" value="${editDurVal}" data-edit-dur="${task.id}" class="glass-input block w-full max-w-full min-w-0 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-900 tabular-nums" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" data-edit-cascade="${task.id}" checked class="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500" />
+                  <span class="text-xs font-medium text-slate-700">이후 대기 중인 일정의 시작 시간도 자동으로 이어서 조정</span>
+                </label>
+
+                <div class="flex items-center gap-1.5 ml-auto">
+                  <button type="button" data-cancel-edit="${task.id}" class="cancel-edit-btn px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white border border-white text-xs font-semibold text-slate-600 transition">
+                    취소
+                  </button>
+                  <button type="button" data-save-edit="${task.id}" class="save-edit-btn px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                    저장
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Standard View Mode Card
+        let statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-white/75 text-slate-600 border border-white">대기 중</span>`;
+        let cardStyle = 'bg-white/45 border-white/75';
 
         if (task.status === 'running') {
-          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary text-white">진행 중</span>`;
-          cardBorder = 'border-primary bg-primarySoft/40';
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-sm">진행 중</span>`;
+          cardStyle = 'bg-white/80 border-indigo-300 shadow-sm';
         } else if (task.status === 'waiting') {
-          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">예약 대기</span>`;
-          cardBorder = 'border-indigo-300 bg-indigo-50/30';
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-500/15 text-indigo-700 border border-indigo-300/60">예약 대기</span>`;
+          cardStyle = 'bg-white/70 border-indigo-200';
         } else if (task.status === 'completed') {
-          statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">완료</span>`;
-          cardBorder = 'border-border bg-slate-50 opacity-70';
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-700 border border-emerald-300/60">완료</span>`;
+          cardStyle = 'bg-white/35 border-white/60 opacity-70';
         }
 
         const fcmBadge = (task.firestoreDocId && task.status !== 'completed')
-          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">서버 예약됨</span>`
+          ? `<span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 text-sky-700 border border-sky-300/60">서버 예약됨</span>`
           : '';
 
         return `
-          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border ${cardBorder} transition">
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border ${cardStyle} backdrop-blur-md transition">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5 mb-1">
                 <span class="text-xs font-bold text-slate-400 tabular-nums">#${idx + 1}</span>
@@ -1351,22 +1443,109 @@ self.addEventListener('notificationclick', (event) => {
                   ${task.startTimeStr} ~ ${task.endTimeStr}
                 </span>
                 <span class="text-xs text-slate-400">•</span>
-                <span class="text-xs font-semibold text-primary tabular-nums">${formatDurationKo(task.durationSec)}</span>
+                <span class="text-xs font-bold text-indigo-600 tabular-nums">${formatDurationKo(task.durationSec)}</span>
               </div>
               <p class="text-sm font-bold text-slate-900 truncate ${task.status === 'completed' ? 'line-through text-slate-500' : ''}">
                 ${escapeHtml(task.title)}
               </p>
             </div>
 
-            <button type="button" data-delete-id="${task.id}" class="delete-task-btn p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="일정 삭제">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit-id="${task.id}" class="edit-task-btn px-2.5 py-1.5 rounded-xl bg-white/75 hover:bg-white border border-white text-xs font-semibold text-slate-700 hover:text-indigo-700 transition">
+                수정
+              </button>
+              <button type="button" data-delete-id="${task.id}" class="delete-task-btn p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 transition" title="일정 삭제">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
 
+      // Attach Edit Mode Open Listeners
+      document.querySelectorAll('.edit-task-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingTaskId = btn.dataset.editId;
+          renderScheduleList();
+        });
+      });
+
+      // Attach Edit Mode Cancel Listeners
+      document.querySelectorAll('.cancel-edit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          editingTaskId = null;
+          renderScheduleList();
+        });
+      });
+
+      // Attach Edit Mode Save Listeners
+      document.querySelectorAll('.save-edit-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.saveEdit;
+          const taskIndex = tasks.findIndex(t => t.id === id);
+          if (taskIndex === -1) return;
+
+          const startEl = document.querySelector(`[data-edit-start="${id}"]`);
+          const titleEl = document.querySelector(`[data-edit-title="${id}"]`);
+          const durEl = document.querySelector(`[data-edit-dur="${id}"]`);
+          const cascadeEl = document.querySelector(`[data-edit-cascade="${id}"]`);
+
+          const newStart = startEl.value || tasks[taskIndex].startTimeStr;
+          const newTitle = titleEl.value.trim() || tasks[taskIndex].title;
+          const newDurSec = parseDurationHHMMToSec(durEl.value);
+
+          if (newDurSec <= 0) {
+            showToast('진행 시간을 최소 1분 이상으로 설정해 주세요.');
+            return;
+          }
+
+          const targetTask = tasks[taskIndex];
+          const wasRunning = targetTask.status === 'running';
+
+          targetTask.startTimeStr = newStart;
+          targetTask.title = newTitle;
+          targetTask.durationSec = newDurSec;
+          targetTask.endTimeStr = computeEndTimeStr(newStart, newDurSec);
+
+          // If currently running or waiting, reset anchor so timer recalculates cleanly
+          if (targetTask.status === 'running' || targetTask.status === 'waiting') {
+            targetTask.startedAtMs = wasRunning ? Date.now() : null;
+          }
+
+          // Cascade start/end times to subsequent pending/waiting tasks if checked
+          if (cascadeEl && cascadeEl.checked) {
+            let cursorStart = targetTask.endTimeStr;
+            for (let i = taskIndex + 1; i < tasks.length; i++) {
+              if (tasks[i].status === 'completed') continue;
+              tasks[i].startTimeStr = cursorStart;
+              tasks[i].endTimeStr = computeEndTimeStr(cursorStart, tasks[i].durationSec);
+              cursorStart = tasks[i].endTimeStr;
+            }
+          }
+
+          // Sync next start input to the last task's end time
+          if (tasks.length > 0) {
+            startTimeInput.value = tasks[tasks.length - 1].endTimeStr;
+            updateAddFormPreview();
+          }
+
+          editingTaskId = null;
+
+          // Sync updated schedule to Firestore if engine is active and Firebase is connected
+          if (isEngineRunning && isFirebaseReady && firestoreDb && fcmToken) {
+            await syncTasksToFirestore();
+          }
+
+          saveLocalState();
+          renderScheduleList();
+          engineTick();
+          showToast('일정이 수정되었습니다.');
+        });
+      });
+
+      // Attach Delete Listeners
       document.querySelectorAll('.delete-task-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const id = btn.dataset.deleteId;
@@ -1374,6 +1553,7 @@ self.addEventListener('notificationclick', (event) => {
           if (target && target.firestoreDocId && target.status !== 'completed') {
             await updateFirestoreTaskStatus(target.firestoreDocId, 'cancelled');
           }
+          if (editingTaskId === id) editingTaskId = null;
           tasks = tasks.filter(t => t.id !== id);
           if (tasks.length === 0) {
             isEngineRunning = false;
@@ -1390,40 +1570,36 @@ self.addEventListener('notificationclick', (event) => {
     // ============================================================================
     // 10. Event Listeners
     // ============================================================================
-    // Set Start Time Wheels to Current Local Time
+    startTimeInput.addEventListener('input', updateAddFormPreview);
+    durationTimeInput.addEventListener('input', updateAddFormPreview);
+
     setNowTimeBtn.addEventListener('click', () => {
       const now = new Date();
-      startHourWheel.setValue(now.getHours(), true);
-      startMinuteWheel.setValue(now.getMinutes(), true);
-      showToast(`현재 시각(${pad2(now.getHours())}시 ${pad2(now.getMinutes())}분)으로 맞췄습니다.`);
+      startTimeInput.value = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      updateAddFormPreview();
+      showToast(`현재 시각(${startTimeInput.value})으로 설정되었습니다.`);
     });
 
-    // Duration Preset Chips smoothly spin Duration Wheels
     document.querySelectorAll('.dur-preset-chip').forEach((chip) => {
       chip.addEventListener('click', () => {
-        const h = Number(chip.dataset.durH || 0);
-        const m = Number(chip.dataset.durM || 0);
-        durHourWheel.setValue(h, true);
-        durMinuteWheel.setValue(m, true);
+        durationTimeInput.value = chip.dataset.durVal;
+        updateAddFormPreview();
       });
     });
 
-    // Add New Study Block & Auto-Chain Start Time Wheels to End Time
     function handleAddTask() {
-      const rawTitle = taskTitleInput.value.trim();
-      const title = rawTitle || `공부 블록 ${tasks.length + 1}`;
-      const durationSec = selectedDurHour * 3600 + selectedDurMinute * 60;
+      const title = taskTitleInput.value.trim() || `공부 블록 ${tasks.length + 1}`;
+      const startTimeStr = startTimeInput.value || '09:00';
+      const durationSec = parseDurationHHMMToSec(durationTimeInput.value);
 
       if (durationSec <= 0) {
-        showToast('진행 시간을 최소 1분 이상으로 휠을 돌려 설정해 주세요.');
+        showToast('진행 시간을 최소 1분 이상으로 설정해 주세요.');
         return;
       }
 
-      const startTimeStr = `${pad2(selectedStartHour)}:${pad2(selectedStartMinute)}`;
-      const endClock = computeEndClock(selectedStartHour, selectedStartMinute, selectedDurHour, selectedDurMinute);
-      const endTimeStr = `${pad2(endClock.hour)}:${pad2(endClock.minute)}`;
+      const endTimeStr = computeEndTimeStr(startTimeStr, durationSec);
 
-      const newTask = {
+      tasks.push({
         id: `task_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         title,
         startTimeStr,
@@ -1432,14 +1608,12 @@ self.addEventListener('notificationclick', (event) => {
         status: 'pending',
         startedAtMs: null,
         firestoreDocId: null
-      };
+      });
 
-      tasks.push(newTask);
       taskTitleInput.value = '';
-
-      // Smoothly spin Start Time wheels to the computed endTime for seamless chaining
-      startHourWheel.setValue(endClock.hour, true);
-      startMinuteWheel.setValue(endClock.minute, true);
+      // Auto-chain next start time to the computed end time
+      startTimeInput.value = endTimeStr;
+      updateAddFormPreview();
 
       saveLocalState();
       renderScheduleList();
@@ -1454,6 +1628,116 @@ self.addEventListener('notificationclick', (event) => {
         handleAddTask();
       }
     });
+
+    // Copy All Schedule in Standard Text Format
+    copyAllScheduleBtn.addEventListener('click', () => {
+      if (tasks.length === 0) {
+        showToast('복사할 공부 일정이 없습니다.');
+        return;
+      }
+      const formatted = serializeScheduleToText(tasks);
+      copyTextToClipboard(formatted);
+      showToast(`일정 ${tasks.length}개가 표준 텍스트 형식으로 복사되었습니다.`);
+    });
+
+    // Paste Modal Controls
+    openPasteModalBtn.addEventListener('click', () => {
+      pasteModalBackdrop.classList.remove('hidden');
+      pasteModalBackdrop.classList.add('flex');
+      updatePastePreview();
+      pasteScheduleTextarea.focus();
+    });
+
+    function closePasteModal() {
+      pasteModalBackdrop.classList.add('hidden');
+      pasteModalBackdrop.classList.remove('flex');
+    }
+
+    closePasteModalBtn.addEventListener('click', closePasteModal);
+    pasteModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === pasteModalBackdrop) closePasteModal();
+    });
+
+    fillPasteSampleBtn.addEventListener('click', () => {
+      pasteScheduleTextarea.value = [
+        '[09:00] 수학 (라이트쎈) | 50분',
+        '[09:50] 영어 단어 암기 | 30분',
+        '[10:20] 물리학 역학 문제풀이 | 1시간 20분'
+      ].join('\n');
+      updatePastePreview();
+    });
+
+    readClipboardBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clipText = await navigator.clipboard.readText();
+          if (clipText) {
+            pasteScheduleTextarea.value = clipText;
+            updatePastePreview();
+            showToast('클립보드 내용을 불러왔습니다.');
+            return;
+          }
+        }
+        showToast('브라우저 보안 정책으로 자동 읽기가 제한되었습니다. 입력 칸에 직접 붙여넣기(Ctrl+V) 해주세요.');
+        pasteScheduleTextarea.focus();
+      } catch (err) {
+        showToast('입력 칸을 누르고 붙여넣기(Ctrl+V / 길게 누르기) 해주세요.');
+        pasteScheduleTextarea.focus();
+      }
+    });
+
+    pasteScheduleTextarea.addEventListener('input', updatePastePreview);
+
+    function applyParsedSchedule(mode) {
+      const parsed = parseScheduleText(pasteScheduleTextarea.value);
+      if (parsed.length === 0) {
+        showToast('인식된 유효한 일정이 없습니다. 형식을 확인해 주세요.');
+        return;
+      }
+
+      if (mode === 'overwrite') {
+        for (const t of tasks) {
+          if (t.firestoreDocId && t.status !== 'completed') {
+            updateFirestoreTaskStatus(t.firestoreDocId, 'cancelled');
+          }
+        }
+        tasks = [];
+        editingTaskId = null;
+        isEngineRunning = false;
+      }
+
+      const newTasks = parsed.map((item, idx) => ({
+        id: `task_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+        title: item.title,
+        startTimeStr: item.startTimeStr,
+        endTimeStr: item.endTimeStr,
+        durationSec: item.durationSec,
+        status: 'pending',
+        startedAtMs: null,
+        firestoreDocId: null
+      }));
+
+      tasks.push(...newTasks);
+
+      if (tasks.length > 0) {
+        startTimeInput.value = tasks[tasks.length - 1].endTimeStr;
+        updateAddFormPreview();
+      }
+
+      saveLocalState();
+      renderScheduleList();
+      syncWakeLockState();
+      engineTick();
+      closePasteModal();
+      showToast(
+        mode === 'overwrite'
+          ? `기존 목록을 덮어쓰고 ${newTasks.length}개의 일정을 등록했습니다.`
+          : `기존 목록 뒤에 ${newTasks.length}개의 일정을 추가했습니다.`
+      );
+    }
+
+    appendParsedBtn.addEventListener('click', () => applyParsedSchedule('append'));
+    overwriteParsedBtn.addEventListener('click', () => applyParsedSchedule('overwrite'));
 
     // Start / Sync with Server
     startSyncBtn.addEventListener('click', async () => {
@@ -1490,7 +1774,6 @@ self.addEventListener('notificationclick', (event) => {
       }
 
       if (isEngineRunning) {
-        // Pause and preserve remaining duration
         if (activeTask.startedAtMs) {
           const elapsedSec = Math.floor((Date.now() - activeTask.startedAtMs) / 1000);
           activeTask.durationSec = Math.max(1, activeTask.durationSec - elapsedSec);
@@ -1612,12 +1895,7 @@ self.addEventListener('notificationclick', (event) => {
 
     copyFcmTokenBtn.addEventListener('click', () => {
       if (!fcmToken) return;
-      const tempInput = document.createElement('textarea');
-      tempInput.value = fcmToken;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempInput);
+      copyTextToClipboard(fcmToken);
       showToast('FCM 토큰이 클립보드에 복사되었습니다.');
     });
 
@@ -1629,6 +1907,7 @@ self.addEventListener('notificationclick', (event) => {
         }
       }
       tasks = [];
+      editingTaskId = null;
       isEngineRunning = false;
       saveLocalState();
       renderScheduleList();
@@ -1642,6 +1921,16 @@ self.addEventListener('notificationclick', (event) => {
     // ============================================================================
     window.addEventListener('DOMContentLoaded', async () => {
       loadLocalState();
+
+      // Default startTimeInput to current time or last saved task's end time
+      if (tasks.length > 0) {
+        startTimeInput.value = tasks[tasks.length - 1].endTimeStr;
+      } else {
+        const now = new Date();
+        startTimeInput.value = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      }
+      updateAddFormPreview();
+
       waitStartToggle.checked = waitStartMode;
       wakeLockToggle.checked = isWakeLockSupported() ? wakeLockEnabled : false;
       updateWakeLockUI();
