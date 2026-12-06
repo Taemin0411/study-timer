@@ -662,6 +662,12 @@
       let confirmCallback = null;
       let toastTimer = null;
 
+      // Background Survival Trick States
+      let sharedAudioCtx = null;
+      let keepAliveAudio = null;
+      let keepAliveWavUrl = null;
+      let lastMediaSessionSignature = '';
+
       // ======================================================================
       // 3. Time & Formatting Helpers
       // ======================================================================
@@ -801,13 +807,119 @@
       }
 
       // ======================================================================
-      // 4. Web Audio API Chime & Browser Notification
+      // 4. Web Audio API Chime, Silent Audio Loop & MediaSession Keep-Alive
       // ======================================================================
-      function playChime() {
+      function ensureSharedAudioCtx() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
+          if (!AudioCtx) return null;
+          if (!sharedAudioCtx) {
+            sharedAudioCtx = new AudioCtx();
+          }
+          if (sharedAudioCtx.state === 'suspended') {
+            sharedAudioCtx.resume().catch(function () {});
+          }
+          return sharedAudioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function createSilentWavUrl() {
+        if (keepAliveWavUrl) return keepAliveWavUrl;
+        const sampleRate = 8000;
+        const numSamples = sampleRate;
+        const buffer = new ArrayBuffer(44 + numSamples);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples, true);
+
+        for (let i = 0; i < numSamples; i++) {
+          view.setUint8(44 + i, 128);
+        }
+
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        keepAliveWavUrl = URL.createObjectURL(blob);
+        return keepAliveWavUrl;
+      }
+
+      function syncKeepAliveMedia() {
+        const activeTask = getActiveTask();
+        const shouldKeepAlive = isRunning && Boolean(activeTask);
+
+        if (shouldKeepAlive) {
+          ensureSharedAudioCtx();
+          try {
+            if (!keepAliveAudio) {
+              keepAliveAudio = new Audio(createSilentWavUrl());
+              keepAliveAudio.loop = true;
+              keepAliveAudio.volume = 0.01;
+              keepAliveAudio.setAttribute('playsinline', '');
+            }
+            if (keepAliveAudio.paused) {
+              keepAliveAudio.play().catch(function () {});
+            }
+          } catch (e) {
+            // Ignore audio restrictions if invoked outside user gesture
+          }
+
+          if ('mediaSession' in navigator) {
+            try {
+              const statusPrefix = activeTask.status === 'waiting' ? '[예약 대기] ' : '';
+              const sig = statusPrefix + activeTask.id + '|' + activeTask.title + '|' + activeTask.startTimeStr + '~' + activeTask.endTimeStr;
+              if (sig !== lastMediaSessionSignature) {
+                lastMediaSessionSignature = sig;
+                navigator.mediaSession.metadata = new MediaMetadata({
+                  title: statusPrefix + activeTask.title,
+                  artist: '공부 타이머 (' + activeTask.startTimeStr + ' ~ ' + activeTask.endTimeStr + ')'
+                });
+              }
+              navigator.mediaSession.playbackState = 'playing';
+            } catch (e) {
+              // Ignore MediaSession restrictions
+            }
+          }
+        } else {
+          lastMediaSessionSignature = '';
+          try {
+            if (keepAliveAudio && !keepAliveAudio.paused) {
+              keepAliveAudio.pause();
+            }
+          } catch (e) {
+            // ignore
+          }
+          if ('mediaSession' in navigator) {
+            try {
+              navigator.mediaSession.playbackState = 'paused';
+            } catch (e) {
+              // ignore
+            }
+          }
+        }
+      }
+
+      function playChime() {
+        try {
+          const ctx = ensureSharedAudioCtx();
+          if (!ctx) return;
           const now = ctx.currentTime;
           const freqs = [523.25, 659.25, 783.99, 1046.5];
           freqs.forEach(function (f, i) {
@@ -847,7 +959,7 @@
       }
 
       // ======================================================================
-      // 5. Screen Wake Lock API
+      // 5. Screen Wake Lock API & Background Survival Integration
       // ======================================================================
       function setWakeLockBadge(status, label) {
         const badge = document.getElementById('wakeLockBadge');
@@ -862,6 +974,7 @@
       }
 
       async function syncWakeLock() {
+        syncKeepAliveMedia();
         try {
           if (!('wakeLock' in navigator)) {
             setWakeLockBadge('unsupported', '미지원');
@@ -897,6 +1010,14 @@
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
           syncWakeLock();
+          tickTimer();
+        }
+      });
+
+      window.addEventListener('beforeunload', function (e) {
+        if (isRunning && getActiveTask()) {
+          e.preventDefault();
+          e.returnValue = '';
         }
       });
 
@@ -1020,7 +1141,9 @@
         const progressBar = document.getElementById('mainProgressBar');
 
         if (!activeTask) {
-          isRunning = false;
+          if (isRunning) {
+            isRunning = false;
+          }
           syncWakeLock();
           const anyCompleted = tasks.some(function (t) { return t.status === 'completed'; });
           stateBadge.className = 'px-3 py-1 rounded-xl text-xs font-bold bg-white/85 text-slate-600 border border-white';
@@ -1213,6 +1336,7 @@
 
         persistState();
         renderAllViews();
+        syncKeepAliveMedia();
         tickTimer();
         closeExtendModal();
 
@@ -1282,7 +1406,8 @@
       function serializeScheduleText() {
         return tasks.map(function (t) {
           return '[' + t.startTimeStr + '] ' + t.title + ' | ' + formatDurationKo(t.durationSec);
-        }).join('\n');
+        }).join('
+');
       }
 
       function parseDurationString(str) {
@@ -1301,7 +1426,8 @@
 
       function parsePastedSchedules(raw) {
         if (!raw || !raw.trim()) return [];
-        const lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        const lines = raw.split(/?
+/).map(function (l) { return l.trim(); }).filter(Boolean);
         const out = [];
         let cursorStart = tasks.length > 0
           ? tasks[tasks.length - 1].endTimeStr
@@ -1829,6 +1955,7 @@
         if (action === 'switch-tab') {
           switchTab(target.dataset.tab);
         } else if (action === 'toggle-start-pause') {
+          ensureSharedAudioCtx();
           const activeTask = getActiveTask();
           if (!activeTask) {
             showToast('시작할 공부 일정이 없습니다.');
@@ -1874,6 +2001,7 @@
             showToast('타이머가 일시정지되었습니다.');
           }
         } else if (action === 'skip-next') {
+          ensureSharedAudioCtx();
           const activeTask = getActiveTask();
           if (!activeTask) {
             showToast('건너뛸 일정이 없습니다.');
@@ -1881,6 +2009,7 @@
           }
           finishTask(activeTask, true);
         } else if (action === 'test-sound') {
+          ensureSharedAudioCtx();
           try {
             if ('Notification' in window && Notification.permission === 'default') {
               Notification.requestPermission();
@@ -2160,8 +2289,33 @@
       });
 
       // ======================================================================
-      // 13. Bootstrap on DOMContentLoaded
+      // 13. Precision Inline Web Worker Ticker & Bootstrap
       // ======================================================================
+      function startPrecisionTicker() {
+        try {
+          const workerCode = [
+            'let timer = null;',
+            'self.onmessage = function(e) {',
+            '  if (e.data === "start") {',
+            '    if (timer) clearInterval(timer);',
+            '    timer = setInterval(function() { self.postMessage("tick"); }, 250);',
+            '  }',
+            '};'
+          ].join('
+');
+
+          const blob = new Blob([workerCode], { type: 'application/javascript' });
+          const workerUrl = URL.createObjectURL(blob);
+          const worker = new Worker(workerUrl);
+          worker.onmessage = function () {
+            tickTimer();
+          };
+          worker.postMessage('start');
+        } catch (e) {
+          setInterval(tickTimer, 250);
+        }
+      }
+
       function bootstrap() {
         const savedOpts = safeGetLocal(STORE_OPTS_KEY, { waitStartEnabled: true, wakeLockEnabled: true });
         waitStartEnabled = savedOpts.waitStartEnabled !== false;
@@ -2187,7 +2341,7 @@
         evaluateTodayTimetableBanner();
         syncWakeLock();
         tickTimer();
-        setInterval(tickTimer, 250);
+        startPrecisionTicker();
       }
 
       if (document.readyState === 'loading') {
